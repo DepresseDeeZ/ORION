@@ -1,146 +1,54 @@
 <div align="center">
 
-<img src="docs/art/orion-orb.gif" width="180" alt="ORION, a glowing orb of light that ripples as it speaks">
+<h1>ORION</h1>
 
-<h1>Orion</h1>
+<p><strong>Talk to your computer once. Stay in flow.</strong></p>
 
-<p><strong>Talk to your computer like Orion.</strong></p>
-
-<p>It sees your screen, points, draws, clicks and calls tools, all grounded in your second brain.</p>
+<p>A Skydive-inspired desktop AI assistant with hands-free continuous voice sessions, screen vision, on-screen pointing and annotation, a local Second Brain, and dual-brain Gemini + Claude intelligence.</p>
 
 <p>
-<img alt="Platforms" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-desktop-1f883d?style=flat-square">
-<img alt="Models" src="https://img.shields.io/badge/Gemini%20%C2%B7%20Claude%20%C2%B7%20ChatGPT%20%C2%B7%20local-models-d97757?style=flat-square">
-<img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-0969da?style=flat-square">
+<img alt="Platforms" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-desktop-07080B?style=flat-square">
+<img alt="Models" src="https://img.shields.io/badge/Gemini%20%2B%20Claude-dual--brain-9DB8FF?style=flat-square">
+<img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-EDEFF5?style=flat-square">
 </p>
-
-<p>⭐ Star it · <a href="https://www.skool.com/erictech">Join the community →</a></p>
-
-<p>🎤 DevFest Vancouver 2026 talk: <a href="slides/Gemini%20Live%20Agents.pdf"><strong>Gemini Live Agents slides (PDF)</strong></a> · <a href="slides/">deck folder</a></p>
-
-<p><a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#second-brain">Second brain</a> · <a href="#models">Models</a> · <a href="#safety">Safety</a></p>
 
 </div>
 
-## Install
+## What ORION Does
 
-macOS and Linux:
+- **Activate once, stay listening**: Say **"Hey Orion"** (or tap `Ctrl + Alt` once) to open a continuous voice session. After each spoken reply, the mic reopens automatically so you can keep talking without holding keys. Say **"that's all"**, **"goodbye Orion"**, **"stop listening"**, or **"go to sleep"** (or tap `Ctrl + Alt` again) to stand by.
+- **Dual-brain intelligence (Gemini + Claude)**: Gemini handles low-latency voice, screen vision, and Live mode on the front slot. When Claude Code is signed in, heavy coding, command, agent, and deep-research tasks automatically route to Claude and hand back cleanly.
+- **Constellation UI**: Minimal Orion's Belt geometry (`#07080B` Void, `#12141A` Graphite, `#EDEFF5` Starlight, `#9DB8FF` Rigel), Geist Sans & Geist Mono typography, crisp vector annotations, and soft WebAudio cues.
+- **Second Brain**: Grounded in your local notes folder (`AGENTS.md`, `_context/`, `_raw/` read-only, `_research/`, `projects/`).
+- **Safety by default**: File edits, shell commands, and app actions start off (`allowActions: false`) and pass through `safety.mjs` and protected-app guards.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/DepresseDeeZ/ORION/main/get.sh | bash
-```
+## Build from Source
 
-Windows (PowerShell):
-
-```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/DepresseDeeZ/ORION/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
-```
-
-Build from source instead:
+Prerequisites:
+- Node.js 22+
+- Rust toolchain + [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) (on Windows: MSVC Build Tools + Git Bash)
 
 ```bash
 git clone https://github.com/DepresseDeeZ/ORION.git
-cd orion/showcase/tauri
-(cd sidecar && npm ci && npm test)
-./build.sh
+cd ORION/showcase/tauri/sidecar
+npm ci
+npm test
+
+cd ..
+./build.sh dev      # debug build
+./build.sh          # release bundle
 ```
 
-- Needs Rust, Node.js 22+, [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
+On Windows, run `./build.sh` from **Git Bash** (not WSL).
 
-## How it works
+## Configuration
 
-```md
-# how-it-works.md
+- **Gemini (front brain & Live)**: Open the ORION panel → **Model → Accounts** and add your Google AI Studio key.
+- **Claude (heavy brain)**: Sign in to **Claude** (via Claude Code) on the **Accounts** tab. Hybrid / Dual-Brain routing is enabled by default in **Model → Hybrid**.
+- **Data directory**: Settings, sessions, and memory live in `~/Orion/Data`.
 
-1. Hold ⌃ + ⌥ and talk
-2. Orion reads your notes
-3. It answers out loud
-4. It points, draws or clicks
-```
+## Credits & License
 
-<p align="center"><img src="docs/art/orion-shows-you-how.gif" width="49%" alt="Orion rings the button to click"> <img src="docs/art/orion-explains.gif" width="49%" alt="Orion sketches an answer on screen"></p>
-
-## Second brain
-
-Your notes folder is the memory.
-
-```
-your-notes/
-├── AGENTS.md
-├── _context/
-│   └── index.md
-├── _raw/
-├── _research/
-├── projects/
-│   └── index.md
-└── .agents/
-```
-
-```md
-# AGENTS.md
-
-- Read _context first
-- Cite _raw, never edit it
-- Put outputs in _research
-```
-
-- Every chat starts with your `AGENTS.md`
-
-## Shortcuts
-
-```md
-# shortcuts.md
-
-talk       ⌃ + ⌥        Ctrl + Alt
-highlight  ⌃ + ⌘        (Mac: hold and circle)
-type       ⌥ + ⌘        Ctrl + Shift
-show       ⌃ + ⌥ + S    Ctrl + Shift + S
-```
-
-## Models
-
-```md
-# models.md
-
-- Gemini    free key, AI Studio
-- Claude    subscription
-- ChatGPT   subscription
-- Local     Ollama, LM Studio
-```
-
-- Free Gemini key: [AI Studio](https://aistudio.google.com/apikey)
-- Local models need vision, tool calls, **32k+ context**
-
-## Safety
-
-Risky things start off. Defaults:
-
-```jsonc
-// Change them in the panel. Fixed rules can't be turned off.
-{
-  "allowActions": false, // file edits, commands, app control
-  "skipAllow":    false, // risky steps ask you first
-  "rawReadOnly":  true,  // fixed: _raw is never written
-  "telemetry":    false  // fixed: nothing goes to the developer
-}
-```
-
-- Data goes only to the model you pick ([PRIVACY.md](PRIVACY.md))
-
-## Settings
-
-- Starters to copy into `~/Orion/Data/settings.json` (keys stay in the keychain): [Classic](docs/settings.classic.example.json), [Live](docs/settings.live.example.json)
-
----
-
-## Credits
-
-- Based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai
-- Agent: Ken Kai's [gg-framework](https://github.com/KenKaiii/gg-framework)
-- Modified by Eric Tech, 2026-11-22: renamed, second brain, updater off
-- License: [AGPL-3.0](LICENSE). Share source if you ship changes
-- Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-
-<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/DepresseDeeZ/ORION/issues)</sub>
-
-<p align="center"><sub>Made by Eric Tech</sub></p>
+- **License**: [AGPL-3.0](LICENSE).
+- **Based on**: [Jarvis](https://github.com/EricTechPro/jarvis) by Eric Tech, itself based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai.
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled third-party licenses.
