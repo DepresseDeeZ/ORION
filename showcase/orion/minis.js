@@ -24,7 +24,7 @@
   };
 
   // ---------- file icons: 12x12 grids in the obsidian & amber-gold family ----------
-  const INK = { k: '#0B0D14', d: '#7A4612', m: '#D97B1C', a: '#FF9F2E', h: '#FFE1B3' };
+  const INK = { k: '#0b0d14', d: '#7a4612', m: '#d97b1c', a: '#ff9f2e', h: '#ffe1b3' };
   const blank = () => Array.from({ length: 12 }, () => Array(12).fill('.'));
   const put = (g, cells, ch) => { for (const [r, c] of cells) if (g[r]?.[c] != null) g[r][c] = ch; };
   const row = (g, r, c0, c1, ch) => { for (let c = c0; c <= c1; c++) g[r][c] = ch; };

@@ -16,3 +16,4 @@
 - [x] Step 12: Rename all personas to original identities (`ORION`, `NOVA`, `VEX`, `LUMA`, `KAI`, `MIRA`) with lightweight pseudo-3D non-round Canvas2D silhouettes & human-feeling emotions
 - [x] Step 13: All targeted tests + browser visual QA passed (0 console errors, all 6 expressive personas verified)
 - [x] Step 14: Final incremental Windows dev rebuild, restart ORION, commit & push to `DepresseDeeZ/ORION`
+- [x] Step 15: Diagnose Gemini 429 quota + CI run `50412029538` (`agenthome.test.mjs`), fix lowercase amber hexes in `minis.js` + `agenthome.test.mjs`, add offline Windows `System.Speech` TTS fallback, default `lite: true` for token efficiency, emit onboarding opener locally (0 tokens), redesign `intro.mjs` showcase, elevate floating Liquid Glass panel/onboarding UI, wipe `Orion\Data` + Parakeet voice model, rebuild & launch fresh onboarding

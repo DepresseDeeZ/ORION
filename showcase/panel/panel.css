@@ -9,16 +9,18 @@
 html, body { height: 100%; background: transparent; }
 .frame {
   height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  padding: 10px; gap: 10px;
   background:
-    radial-gradient(ellipse 65% 48% at 12% 0%, rgba(255, 159, 46, 0.09), transparent 66%),
-    radial-gradient(ellipse 52% 45% at 92% 100%, rgba(130, 155, 210, 0.07), transparent 68%),
-    var(--bg);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
+    radial-gradient(ellipse 68% 54% at 8% 4%, rgba(255, 159, 46, 0.16), transparent 64%),
+    radial-gradient(ellipse 56% 52% at 96% 14%, rgba(124, 92, 255, 0.13), transparent 66%),
+    radial-gradient(ellipse 60% 48% at 72% 100%, rgba(52, 211, 153, 0.08), transparent 68%),
+    linear-gradient(160deg, rgba(16, 19, 30, 0.86), rgba(9, 11, 18, 0.90));
+  backdrop-filter: blur(36px) saturate(195%);
+  -webkit-backdrop-filter: blur(36px) saturate(195%);
   color: var(--ink);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 18px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 24px 64px rgba(0, 0, 0, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 28px 72px rgba(0, 0, 0, 0.65);
   transform-origin: 50% 0;
 }
 .frame.from-bottom { transform-origin: 50% 100%; }
@@ -52,8 +54,14 @@ html, body { height: 100%; background: transparent; }
   100% { opacity: 1; transform: none; }
 }
 
-/* ---------- header: who, and what it's doing right now ---------- */
-.head { display: flex; align-items: center; gap: 8px; padding: 8px var(--gut) 8px 6px; }
+/* ---------- floating header card ---------- */
+.head {
+  display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.24);
+}
 .head-text { min-width: 0; flex: 1; display: grid; }
 /* Orion stands over a soft luminous amber projector reflection pool. */
 .avatar {
@@ -90,10 +98,17 @@ html, body { height: 100%; background: transparent; }
 .looktile:hover { --bc: var(--line-hi); --fill: rgba(255, 255, 255, 0.08); color: var(--ink); }
 .looktile[aria-checked="true"] { --bc: rgba(255, 159, 46, 0.45); --fill: rgba(255, 159, 46, 0.14); color: var(--accent-hi); }
 
-/* ---------- sidebar: one page per concern ---------- */
-.split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); border-top: 1px solid rgba(255, 255, 255, 0.08); }
-:root { --side: 152px; }
-.side { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px var(--gut); border-right: 1px solid rgba(255, 255, 255, 0.08); overflow-y: auto; }
+/* ---------- floating detached Liquid Glass sidebar pill + main deck ---------- */
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 10px; border-top: 0; }
+:root { --side: 158px; }
+.side {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 30px rgba(0, 0, 0, 0.22);
+  overflow-y: auto;
+}
 .nav { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .navi {
   appearance: none; cursor: pointer; width: 100%;
@@ -114,8 +129,14 @@ html, body { height: 100%; background: transparent; }
 .navi.ping { animation: navi-ping 280ms var(--ease); }
 @keyframes navi-ping { 0% { filter: brightness(1.35); } 100% { filter: none; } }
 
-/* ---------- panes ---------- */
-.body { min-height: 0; overflow: hidden; padding: 4px var(--gut) 0; display: flex; flex-direction: column; }
+/* ---------- panes inside floating glass deck ---------- */
+.body {
+  min-height: 0; overflow: hidden; padding: 6px var(--gut) 0; display: flex; flex-direction: column;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
 .pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--group); padding: 12px 0 var(--gut); }
 .pane.paged { padding-bottom: 0; }
 .pane:not(.paged) { overflow-y: auto; margin-inline-end: calc(-1 * var(--gut)); padding-inline-end: var(--gut); }

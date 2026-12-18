@@ -96,19 +96,20 @@ export function tourBeats(name, me = 'ORION', goal = null, { mac = true } = {}) 
 // A fixed tour of what it can draw, one card per beat, played on the desktop while the guide shows a matching list.
 // Hardcoded content (no model call), plain draw beats like the tour above. The last beat only wraps up.
 export const SHOWCASE = ['web', 'graph', 'timeline', 'molecule', 'model', 'list'];
-const savings = (rate) => Array.from({ length: 16 }, (_, i) => [i * 2, Math.round(1000 * (1 + rate) ** (i * 2))]);
+const fastLine = () => Array.from({ length: 10 }, (_, i) => [i + 1, +(1.1 + (i % 3) * 0.15).toFixed(2)]);
+const heavyLine = () => Array.from({ length: 10 }, (_, i) => [i + 1, +(8 + i * 2.8).toFixed(1)]);
 export function showcaseBeats(name, me = 'ORION') {
   const beats = [
-    { say: `[warm] Here's a quick look at what I can do, ${name}. First, I can search the web for you.`, marks: [{ kind: 'card', title: 'web search', heading: 'How tall is Everest?', text: '8,849 metres. China and Nepal agreed on that height together in 2020.', sources: [{ name: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Mount_Everest' }, { name: 'BBC', url: 'https://www.bbc.com/news/world-asia-55218208' }] }] },
-    { say: 'I can turn numbers into graphs, like how saving grows.', marks: [{ kind: 'graph', title: '$1,000 over 30 years', x_range: [0, 30], plots: [{ points: savings(0.07), tone: 'accent', label: 'at 7%' }, { points: savings(0), tone: 'amber', label: 'under the bed' }] }] },
-    { say: 'Timelines, so history makes sense.', marks: [{ kind: 'timeline', title: 'the space race', events: [{ when: '1957', text: 'Sputnik' }, { when: '1961', text: 'First person in space' }, { when: '1969', text: 'Moon landing' }, { when: '1998', text: 'Space station' }] }] },
-    { say: 'Science too. This is caffeine, the stuff in your coffee.', marks: [{ kind: 'molecule', smiles: 'CN1C=NC2=C1C(=O)N(C)C(=O)N2C', label: 'caffeine' }] },
-    { say: 'And little 3D models, like Saturn and a moon.', marks: [{ kind: 'model', title: 'saturn', parts: [
-      { shape: 'sphere', size: [1, 1, 1], tone: 'amber', label: 'Saturn' },
-      { shape: 'torus', size: [2.1, 0.5, 2.1], rot: [24, 0, 10], tone: 'white', label: 'rings' },
-      { shape: 'sphere', at: [1.5, 0.5, 0], size: [0.22, 0.22, 0.22], tone: 'sky', label: 'Titan' }] }] },
-    { say: "I'll plan things with you and keep you on track.", marks: [{ kind: 'list', title: 'this week', items: ['Finish the slides by Thursday', 'Call the dentist', 'Gym on Monday and Wednesday'] }] },
-    { say: `[bright] That's a taste. Ask ${me} for any of it, any time.`, marks: [{ kind: 'emote', name: 'hype' }] },
+    { say: `[warm] Welcome to ${me}, ${name}. Gemini handles fast voice while Claude powers deep coding and research.`, marks: [{ kind: 'card', title: 'dual-brain', heading: 'Two brains, one voice', text: 'Fast voice and vision stay snappy on Gemini. Heavy code, agents, and research auto-route to Claude when connected.', sources: [{ name: 'Gemini API', url: 'https://ai.google.dev/gemini-api/docs' }, { name: 'Claude Code', url: 'https://docs.anthropic.com/en/docs/claude-code' }] }] },
+    { say: 'Thinking stays off on casual chat so replies land in about a second instead of burning tokens.', marks: [{ kind: 'graph', title: 'reply speed (sec)', x_range: [1, 10], plots: [{ points: fastLine(), tone: 'accent', label: 'fast voice' }, { points: heavyLine(), tone: 'amber', label: 'deep think' }] }] },
+    { say: 'Map your day into clean focus blocks, from morning brief to wrap-up.', marks: [{ kind: 'timeline', title: 'your focus flow', events: [{ when: '09:00', text: 'Morning brief' }, { when: '11:00', text: 'Deep focus' }, { when: '15:00', text: 'Build & ship' }, { when: '19:00', text: 'Daily wrap-up' }] }] },
+    { say: 'Break down science too. This is dopamine, the focus and reward molecule.', marks: [{ kind: 'molecule', smiles: 'NCCc1ccc(O)c(O)c1', label: 'dopamine' }] },
+    { say: 'Even visual 3D diagrams, like the ORION core prism and its companion spark.', marks: [{ kind: 'model', title: 'orion core', parts: [
+      { shape: 'box', size: [0.95, 0.95, 0.95], rot: [35, 45, 0], tone: 'amber', label: 'Core' },
+      { shape: 'torus', size: [2.0, 0.35, 2.0], rot: [28, 12, 0], tone: 'white', label: 'halo' },
+      { shape: 'sphere', at: [1.45, 0.45, 0], size: [0.22, 0.22, 0.22], tone: 'sky', label: 'spark' }] }] },
+    { say: 'And a quiet checklist that keeps you moving without spamming your screen.', marks: [{ kind: 'list', title: 'ready tonight', items: ['Say Hey Orion once to talk', 'Auto offline voice fallback', 'Token-saver mode enabled'] }] },
+    { say: `[bright] That's ${me} in action, ${name}. Speak whenever you're ready.`, marks: [{ kind: 'emote', name: 'hype' }] },
   ];
   return beats.map((b) => ({ ...b, say: b.say.slice(0, 240) }));
 }

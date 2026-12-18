@@ -140,7 +140,7 @@ const DEFAULTS = {
   fallbacks: ['', ''], // backup models, in order, for when the default hits its usage limit (limits.mjs)
   efforts: {}, // how hard each model slot thinks: default, each heavy job, backup1, backup2 ('' = automatic, 'off', or a level)
   notch: 'off', // where I appear: 'off' (beside the cursor, default), 'drop' (the capsule) or 'spread' (a Mac's notch; see notchMode)
-  onboarded: false, onboardStep: 0, filesAsked: false, keys: DEFAULT_KEYS, muteWhileTalking: true, autoListen: true, listenEvery: true, listenSecs: 20, lite: false, wakeWord: true, setupVersion: 0, size: 'default', look: DEFAULT_LOOK, introDone: false,
+  onboarded: false, onboardStep: 0, filesAsked: false, keys: DEFAULT_KEYS, muteWhileTalking: true, autoListen: true, listenEvery: true, listenSecs: 20, lite: true, wakeWord: true, setupVersion: 0, size: 'default', look: DEFAULT_LOOK, introDone: false,
   voiceMode: DEFAULT_VOICE_MODE, // how I talk: 'classic' (speech to text, the brain, text to speech) or 'live' (a Gemini Live call)
   liveVoice: null, // the Gemini Live voice (a prebuilt one); null follows the look's Gemini voice
   liveModel: DEFAULT_LIVE_MODEL, // the Gemini Live model
@@ -268,12 +268,29 @@ let voiceProblemAt = 0;
 // Beats made on this computer (a Gemini voice's, or a Fish voice the app doesn't ship) are kept, so each voice
 // and model's are only made once.
 const BEAT_DIR = path.join(DATA_DIR, 'beats');
+// Instant zero-cost offline Windows speech fallback when Gemini TTS rate-limits (429) or fails.
+let winTtsProc = null;
+function speakWinFallback(text) {
+  if (process.platform !== 'win32') return;
+  const clean = String(text ?? '').replace(/\[[^\]]*\]/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+  try { winTtsProc?.kill(); } catch {}
+  try {
+    const b64 = Buffer.from(clean, 'utf8').toString('base64');
+    const ps = `Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate=1; $t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${b64}')); $s.Speak($t)`;
+    winTtsProc = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { stdio: 'ignore', windowsHide: true });
+    winTtsProc.on('exit', () => { winTtsProc = null; });
+    logLine('speech_fallback', { engine: 'sapi', chars: clean.length });
+  } catch {}
+}
+let lastSpokenText = '';
 const speech = createSpeaker({
   beatStore: { read: (name) => readJson(path.join(BEAT_DIR, `${name}.json`)), write: (name, data) => writeJson(path.join(BEAT_DIR, `${name}.json`), data) },
   emit: (m) => ui(m),
   log: (kind, data) => logLine(kind, data),
   // Once in a while, not on every reply: the text is there either way.
   onProblem: (what) => {
+    if (process.platform === 'win32' && lastSpokenText) { speakWinFallback(lastSpokenText); lastSpokenText = ''; }
     // VoiceStudio: said once a minute at most (it's local, so the reason is something they can fix now).
     if (what?.provider === 'voicestudio') {
       if (Date.now() - voiceProblemAt < 60_000) return;
@@ -283,7 +300,7 @@ const speech = createSpeaker({
     }
     if (Date.now() - voiceProblemAt < 10 * 60_000) return;
     voiceProblemAt = Date.now();
-    say(voiceProblemText(what, tts().name), 'concerned');
+    say(process.platform === 'win32' ? `${tts().name} hit its limit — using offline Windows voice so you still hear replies.` : voiceProblemText(what, tts().name), 'concerned');
   },
 });
 // The Gemini voice speaks with the AI's Gemini key unless it has one of its own: after that key is added, changed or
@@ -1483,7 +1500,8 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
   const voice = VOICE_ON() ? speech.start() : (speech.stop(), null);
   turnVoice = voice;
   if (voice && intro) guideVoices.add(voice.id);
-  const spoken = voice && new SpeechText((t) => voice.say(t), speech.localOpts?.());
+  const spoken = voice && new SpeechText((t) => { lastSpokenText = (lastSpokenText ? `${lastSpokenText} ` : '') + t; voice.say(t); }, speech.localOpts?.());
+  if (voice) lastSpokenText = '';
   let stalled = false, watch = null, learnAfter = false;
   try {
     // Voice: a short first line before a tool ("On it, checking Paris.") is a beat: it's spoken, but not
@@ -1831,6 +1849,7 @@ function setLook(l) {
     speech.stop();
     const v = speech.start();
     if (onboarding) guideVoices.add(v.id);
+    lastSpokenText = LOOK_GREETINGS[l];
     v.say(LOOK_GREETINGS[l]); v.end();
   }
 }
@@ -1853,7 +1872,7 @@ function speakLine(text, mood = 'happy') {
   say(text, mood);
   const v = config.replies === 'voice' ? speech.start() : null;
   if (v && onboarding) guideVoices.add(v.id); // heard in the setup guide, where it was switched on
-  if (v) { v.say(text); v.end(); }
+  if (v) { lastSpokenText = text; v.say(text); v.end(); }
 }
 
 // Fish Audio or Gemini. One without a key yet speaks once it has one (the panel and the guide ask for it).
@@ -2816,9 +2835,15 @@ async function startIntro() {
   beforeIntro = session?.messages.length ? session : null;
   freshSession(null);
   session.kind = 'intro';
-  ob({ kind: 'chat_state', status: 'thinking', n: 0, total: QUESTIONS });
-  await enqueue(openNote(userName, lookName()));
-  introTurn();
+  // Emit the fixed opener directly (0 API calls, 0 tokens, instant response even on free-tier quota limits).
+  const hello = `[wave] ${opener(userName, lookName())}`;
+  lastReply = hello; lastFailed = false;
+  session.messages.push({ role: 'assistant', content: hello });
+  if (VOICE_ON()) {
+    const v = speech.start();
+    if (v) { guideVoices.add(v.id); lastSpokenText = hello; v.say(hello); v.end(); }
+  }
+  ob({ kind: 'chat_turn', n: 0, total: QUESTIONS, ...splitTurn(hello) });
 }
 // However it ends, the chat's notes and questions don't steer what comes next (what it learned is in memory):
 // the conversation from before it carries on, or a clean one if there wasn't one.
