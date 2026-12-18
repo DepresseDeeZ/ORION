@@ -68,7 +68,7 @@ const callbacks = (log) => ({ onOpenUrl: (u) => log.push(['open', u]), onStatus:
   assert.equal(await auth.hasProviderAuth('anthropic'), false);
   const ac = new AbortController();
   const p = signInWithClaudeCode(auth, callbacks([]), claudeOpts(ac.signal));
-  setTimeout(() => ac.abort(), 100);
+  setTimeout(() => ac.abort(), 250);
   await assert.rejects(p, /cancelled/i);
   assert.equal(await auth.hasClaudeCodeLogin(), false);
 }

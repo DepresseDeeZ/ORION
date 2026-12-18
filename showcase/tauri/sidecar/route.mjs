@@ -80,6 +80,22 @@ export function pickHeavy(kinds, heavy, canRun) {
 /** Is any job set to its own model? */
 export const hybridOn = (heavy) => KINDS.some((k) => !!parseSpec(heavy?.[k]));
 
+export const DUAL_BRAIN_KINDS = ['code', 'agents', 'web'];
+
+/**
+ * ORION dual-brain defaults: Gemini handles voice/vision/computer/draw on the default slot, while heavy
+ * engineering/research/agent jobs route to Claude when Claude Code is connected (unless the user picked another model).
+ */
+export function dualBrainHeavy(heavy, canRun, claudeModel) {
+  const out = { ...(heavy ?? {}) };
+  if (!claudeModel || !canRun('anthropic', claudeModel)) return out;
+  const spec = `anthropic:${claudeModel}`;
+  for (const k of DUAL_BRAIN_KINDS) {
+    if (!parseSpec(out[k])) out[k] = spec;
+  }
+  return out;
+}
+
 // ---------- naming a model in their own words ----------
 // "use Opus for this", "hand it off to Gemini", "ask Luna": the user picks the model for a job that isn't in the list
 // (or overrides the list). Models come in as candidates ({ provider, id, name }: the ones that can run now), so only a

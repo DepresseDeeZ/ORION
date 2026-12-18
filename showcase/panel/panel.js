@@ -619,6 +619,7 @@
     const on = !!h.on;
     return el('div', { className: 'group' },
       el('div', { className: 'ghead' }, el('p', { className: 'wrap', textContent: 'A different model for each kind of job.' }),
+        on && h.dualBrain ? el('p', { className: 'why', role: 'status', textContent: 'Dual-brain active: Gemini handles voice & vision; Claude handles coding, agents & research.' }) : null,
         on && h.active ? el('p', { className: 'why', role: 'status', textContent: `Using ${modelName(h.active)} for this job` }) : null),
       toggle('Use hybrid models', 'Or name one: "use Opus for this".', on, () => act('hybrid'), 'hybrid'),
       on ? el('div', { className: 'setting' },
@@ -627,7 +628,7 @@
       on ? h.jobs.map((j) => el('div', { className: 'slot' },
         el('div', { className: 'setting' },
           el('span', { id: `lbl-heavy-${j.kind}` }, j.label),
-          modelSelect(`${j.label} model`, `heavy_${j.kind}`, j.value, 'Default model', (sel) => act(`heavy_${j.kind}:${sel.value}`))),
+          modelSelect(`${j.label} model`, `heavy_${j.kind}`, j.value, h.dualBrain && (j.kind === 'code' || j.kind === 'agents' || j.kind === 'web') ? 'Auto (Claude)' : 'Default model', (sel) => act(`heavy_${j.kind}:${sel.value}`))),
         j.value ? effortRow(j.kind, j.value) : null)) : null);
   }
   // If a limit is reached: up to two backup models, tried in order when a model hits its limit. Shown once an account
