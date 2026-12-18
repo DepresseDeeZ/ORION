@@ -3,8 +3,8 @@
 // count too ("Jervis", "Orion's", "Jar vis"). The name can be the user's own ("Hey Friday"); the greeting stays, so
 // the name alone in a sentence never wakes it.
 
-const GREETINGS: [&str; 5] = ["hey", "hi", "hay", "heya", "hiya"];
-const DEFAULT_NAMES: [&str; 1] = ["orion"];
+const GREETINGS: [&str; 7] = ["hey", "hi", "hay", "heya", "hiya", "ok", "okay"];
+const DEFAULT_NAMES: [&str; 6] = ["orion", "orions", "orian", "orien", "oreon", "oryan"];
 
 pub struct WakeWord {
     names: Vec<String>,
@@ -187,11 +187,16 @@ mod tests {
             ("hey orion open safari", Some("open safari")),
             ("Hey, Orion.", Some("")),
             ("Hi Orion what time is it?", Some("what time is it?")),
-            ("Hey Jervis, open Notes", Some("open Notes")),
+            ("Hey Orian, open Notes", Some("open Notes")),
             ("Hey Orion's, open Notes", Some("open Notes")),
-            ("Hey Jarvi", Some("")),
-            ("Hey Jar vis, hello", Some("hello")),
-            ("Hey Jars", None),
+            ("Hey Orien", Some("")),
+            ("Hey Oreon what time is it", Some("what time is it")),
+            ("Okay Orion", Some("")),
+            ("ok orion open mail", Some("open mail")),
+            ("Hey O rion", None),
+            ("Hey Oregon", None),
+            ("Hey Onion", None),
+            ("the Orion nebula is far", None),
             ("That's it. Hey Orion, open Mail", Some("open Mail")),
             ("HEY ORION! What's on today?", Some("What's on today?")),
             ("Hey Orion\u{2019} open notes", Some("open notes")),
@@ -203,7 +208,7 @@ mod tests {
             ("I told him hey Orion", None),
             ("Um hey Orion, open Mail", Some("open Mail")),
             ("Okay, hi Orion", Some("")),
-            ("The hey Jervis what time is it", Some("what time is it")),
+            ("The hey Orian what time is it", Some("what time is it")),
             ("So I said hey Orion", None),
             ("Hey there", None),
             ("Hey", None),
@@ -216,9 +221,9 @@ mod tests {
 
     #[test]
     fn dropping_takes_the_first_words_off() {
-        assert_eq!(dropping(2, "Hey Jervis, what time is it?"), "what time is it?");
-        assert_eq!(dropping(2, "Hey Jervis"), "");
-        assert_eq!(dropping(3, "Um hey Jervis open Mail"), "open Mail");
+        assert_eq!(dropping(2, "Hey Orian, what time is it?"), "what time is it?");
+        assert_eq!(dropping(2, "Hey Orian"), "");
+        assert_eq!(dropping(3, "Um hey Orian open Mail"), "open Mail");
         assert_eq!(dropping(0, "open Mail"), "open Mail");
     }
 

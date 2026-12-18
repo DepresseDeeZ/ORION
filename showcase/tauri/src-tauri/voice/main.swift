@@ -478,8 +478,8 @@ final class AutoGain {
 // after a sentence end). Near-misses the recogniser writes count too ("Jervis", "Orion's", "Jar vis").
 // The name can be the user's own ("Hey Friday"); the greeting stays, so the name alone in a sentence never wakes it.
 enum WakeWord {
-    static let greetings: Set<String> = ["hey", "hi", "hay", "heya", "hiya"]
-    static let defaultNames = ["orion"]
+    static let greetings: Set<String> = ["hey", "hi", "hay", "heya", "hiya", "ok", "okay"]
+    static let defaultNames = ["orion", "orions", "orian", "orien", "oreon", "oryan"]
     // Set and read on the main thread.
     private(set) static var names = defaultNames
     /// The chosen name as a word for the recogniser's hints ("Friday"); nil for the default, Orion.
@@ -1454,11 +1454,16 @@ if args.contains("--test-wake") {
     check("hey orion open safari", "open safari")
     check("Hey, Orion.", "")
     check("Hi Orion what time is it?", "what time is it?")
-    check("Hey Jervis, open Notes", "open Notes")
+    check("Hey Orian, open Notes", "open Notes")
     check("Hey Orion's, open Notes", "open Notes")
-    check("Hey Jarvi", "")
-    check("Hey Jar vis, hello", "hello")
-    check("Hey Jars", nil) // two edits away
+    check("Hey Orien", "")
+    check("Hey Oreon what time is it", "what time is it")
+    check("Okay Orion", "")
+    check("ok orion open mail", "open mail")
+    check("Hey O rion", nil)
+    check("Hey Oregon", nil)
+    check("Hey Onion", nil)
+    check("the Orion nebula is far", nil)
     check("That's it. Hey Orion, open Mail", "open Mail")
     check("HEY ORION! What's on today?", "What's on today?")
     check("Hey Orion\u{2019} open notes", "open notes")
@@ -1470,7 +1475,7 @@ if args.contains("--test-wake") {
     check("I told him hey Orion", nil)
     check("Um hey Orion, open Mail", "open Mail")
     check("Okay, hi Orion", "")
-    check("The hey Jervis what time is it", "what time is it")
+    check("The hey Orian what time is it", "what time is it")
     check("So I said hey Orion", nil)
     check("Hey there", nil)
     check("Hey", nil)
@@ -1478,9 +1483,9 @@ if args.contains("--test-wake") {
     check("", nil)
     // A later reading of the take that no longer matches the phrase: its words still come off.
     func dropped(_ n: Int, _ text: String, _ want: String) { let got = WakeWord.dropping(n, from: text); print("\(got == want ? "ok" : "FAIL") drop \(n) \"\(text)\" -> \"\(got)\""); if got != want { bad += 1 } }
-    dropped(2, "Hey Jervis, what time is it?", "what time is it?")
-    dropped(2, "Hey Jervis", "")
-    dropped(3, "Um hey Jervis open Mail", "open Mail")
+    dropped(2, "Hey Orian, what time is it?", "what time is it?")
+    dropped(2, "Hey Orian", "")
+    dropped(3, "Um hey Orian open Mail", "open Mail")
     dropped(0, "open Mail", "open Mail")
     // A name of the user's own.
     func named(_ ok: Bool, _ name: String) { let got = WakeWord.setName(name); print("\(got == ok ? "ok" : "FAIL") name \"\(name)\" \(ok ? "taken" : "refused")"); if got != ok { bad += 1 } }

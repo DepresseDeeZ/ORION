@@ -145,7 +145,7 @@ assert.equal(listensAfter('Done, the file is saved.', false), false);
 assert.equal(listensAfter('Done, the file is saved.', true), true);
 assert.equal(listensAfter('Want me to open it?', false), true);
 // How long the mic waits: one of the choices, else 8 s (an old or hand-edited config).
-assert.deepEqual(LISTEN_SECS, [3, 5, 8, 10, 15]);
+assert.deepEqual(LISTEN_SECS, [3, 5, 8, 10, 15, 20]);
 for (const s of LISTEN_SECS) assert.equal(listenWait(s), s);
 for (const s of [undefined, 0, 2, 7, 60, '5']) assert.equal(listenWait(s), 8);
 
