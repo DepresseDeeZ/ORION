@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/art/orion-icon.png" alt="ORION" width="96" height="96">
+
 <h1>ORION</h1>
 
 <p><strong>Talk to your computer once. Stay in flow.</strong></p>
@@ -18,7 +20,7 @@
 
 - **Activate once, stay listening**: Say **"Hey Orion"** (or tap `Ctrl + Alt` once) to open a continuous voice session. After each spoken reply, the mic reopens automatically so you can keep talking without holding keys. Say **"that's all"**, **"goodbye Orion"**, **"stop listening"**, or **"go to sleep"** (or tap `Ctrl + Alt` again) to stand by.
 - **Dual-brain intelligence (Gemini + Claude)**: Gemini handles low-latency voice, screen vision, and Live mode on the front slot. When Claude Code is signed in, heavy coding, command, agent, and deep-research tasks automatically route to Claude and hand back cleanly.
-- **Constellation UI**: Minimal Orion's Belt geometry (`#07080B` Void, `#12141A` Graphite, `#EDEFF5` Starlight, `#9DB8FF` Rigel), Geist Sans & Geist Mono typography, crisp vector annotations, and soft WebAudio cues.
+- **Apple Liquid Glass UI & Expressive Personas**: Frosted obsidian glassmorphism, warm amber-gold accents, and 6 lightweight, low-memory pseudo-3D companions with distinct silhouettes and human-feeling emotions — **ORION** (amber glass star prism), **NOVA** (visor robot), **VEX** (angular crimson stealth mask), **LUMA** (rose-peach cloud pillow), **KAI** (cosmic alien with bobbing antennae), and **MIRA** (frosted emerald pebble pill with orbiting voice dots).
 - **Second Brain**: Grounded in your local notes folder (`AGENTS.md`, `_context/`, `_raw/` read-only, `_research/`, `projects/`).
 - **Safety by default**: File edits, shell commands, and app actions start off (`allowActions: false`) and pass through `safety.mjs` and protected-app guards.
 
@@ -46,6 +48,7 @@ On Windows, run `./build.sh` from **Git Bash** (not WSL).
 - **Gemini (front brain & Live)**: Open the ORION panel → **Model → Accounts** and add your Google AI Studio key.
 - **Claude (heavy brain)**: Sign in to **Claude** (via Claude Code) on the **Accounts** tab. Hybrid / Dual-Brain routing is enabled by default in **Model → Hybrid**.
 - **Data directory**: Settings, sessions, and memory live in `~/Orion/Data`.
+- **Example configs**: [Classic voice mode](docs/settings.classic.example.json) · [Live voice mode](docs/settings.live.example.json).
 
 ## Credits & License
 

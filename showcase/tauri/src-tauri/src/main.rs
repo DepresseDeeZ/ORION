@@ -922,7 +922,7 @@ fn open_onboarding(app: &AppHandle, mode: Option<&str>) {
         // macOS: the first click acts even while another app is active, instead of only activating Orion.
         .accept_first_mouse(true)
         .focused(true)
-        .background_color(tauri::window::Color(5, 16, 18, 255));
+        .background_color(tauri::window::Color(11, 13, 20, 255));
     #[cfg(target_os = "macos")]
     {
         b = b.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);

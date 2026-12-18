@@ -1,64 +1,156 @@
-// ORION Constellation renderer: Orion's Belt (Alnitak, Alnilam, Mintaka) in crisp vector geometry,
-// with a subtle 7-star Orion figure when thinking, Skydive-calm backing plate, and prefers-reduced-motion support.
+// ORION: lightweight pseudo-3D 4-point glass star prism (Gemini/Siri-inspired) with human-like emotions.
+// Pure Canvas2D gradients + bezier silhouette (no heavy 3D meshes), running smoothly at 60fps.
 // Preserves the Orion.orion interface (level, body, cursor, readout, drawVector) called by 10-dither.js.
 (() => {
   const R = window.Orion;
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
-  // cubic-bezier(0.2, 0.8, 0.2, 1) approximation for smooth, non-bouncy settle
-  const easeOut = (u) => {
-    const t = clamp(u, 0, 1);
-    return 1 - Math.pow(1 - t, 3);
+
+  // Trace a smooth sculpted 4-point star/diamond (Gemini-spark inspired, rounded organic waist).
+  const sparkPath = (ctx, cx, cy, rx, ry, pinch = 0.42) => {
+    const px = rx * pinch, py = ry * pinch;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ry);
+    ctx.bezierCurveTo(cx + px * 0.45, cy - py * 0.55, cx + px * 0.55, cy - py * 0.45, cx + rx, cy);
+    ctx.bezierCurveTo(cx + px * 0.55, cy + py * 0.45, cx + px * 0.45, cy + py * 0.55, cx, cy + ry);
+    ctx.bezierCurveTo(cx - px * 0.45, cy + py * 0.55, cx - px * 0.55, cy + py * 0.45, cx - rx, cy);
+    ctx.bezierCurveTo(cx - px * 0.55, cy - py * 0.45, cx - px * 0.45, cy - py * 0.55, cx, cy - ry);
+    ctx.closePath();
   };
 
-  // Orion's Belt: three stars along a slight diagonal (normalized to [-1, 1])
-  const BELT = [
-    { x: -0.34, y: 0.14, r: 1.0 },   // Alnitak
-    { x: 0.0,   y: 0.0,  r: 1.12 },  // Alnilam (center, slightly brighter)
-    { x: 0.34,  y: -0.14, r: 0.96 }, // Mintaka
-  ];
+  // Detect active emotion from Orion's state bag.
+  const moodOf = (st) => {
+    if (st.dizzy > 0.5) return 'dizzy';
+    if (st.sleepy > 0.5) return 'sleepy';
+    if (st.act === 'upset' || st.feel === 'angry' || st.feel === 'shout') return 'angry';
+    if (st.act === 'hype' || st.happy > 0.5) return 'happy';
+    if (st.wide > 0.5) return 'surprised';
+    if (st.mode === 'think') return 'think';
+    if (st.mode === 'listen') return 'listen';
+    if (st.mode === 'talk') return 'talk';
+    return 'idle';
+  };
 
-  // Extended Orion figure for 'think' mode (shoulders, belt, knees/feet)
-  const FIGURE = [
-    { x: -0.44, y: -0.58, r: 0.95 }, // Betelgeuse
-    { x: 0.42,  y: -0.52, r: 0.85 }, // Bellatrix
-    ...BELT,
-    { x: -0.38, y: 0.62,  r: 0.8 },  // Saiph
-    { x: 0.44,  y: 0.56,  r: 1.05 }, // Rigel
-  ];
-  const FIGURE_EDGES = [
-    [0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6],
-  ];
+  // Draw crisp human-like eyes, eyebrows, blush, and mouth inside the crystal face.
+  const drawFace = (ctx, fx, fy, s, mood, st, t, v, ink, glow) => {
+    const eyeX = s * 0.27;
+    const eyeY = -s * 0.04;
+    const open = st.open != null ? clamp(st.open, 0, 1) : 1;
+    const blink = open < 0.25 || mood === 'sleepy';
 
-  const PAL = {
-    voidBg: 'rgba(7, 8, 11, 0.62)',
-    hairline: 'rgba(255, 255, 255, 0.08)',
-    starlight: '#EDEFF5',
-    mist: '#8A90A0',
-    rigel: '#9DB8FF',
-    betelgeuse: '#FF8A5C',
+    // Subtle rosy/amber cheek glow on happy/warm/talk
+    if (mood === 'happy' || mood === 'talk' || mood === 'listen') {
+      ctx.save();
+      ctx.fillStyle = mood === 'angry' ? 'rgba(255,70,70,0.3)' : 'rgba(255,214,138,0.28)';
+      ctx.beginPath(); ctx.ellipse(fx - eyeX * 1.15, fy + s * 0.16, s * 0.13, s * 0.065, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(fx + eyeX * 1.15, fy + s * 0.16, s * 0.13, s * 0.065, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Eyes
+    const drawEye = (side) => {
+      const ex = fx + side * eyeX;
+      const ey = fy + eyeY;
+      if (mood === 'dizzy') {
+        const d = s * 0.085;
+        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.5, s * 0.055);
+        ctx.beginPath(); ctx.moveTo(ex - d, ey - d); ctx.lineTo(ex + d, ey + d);
+        ctx.moveTo(ex + d, ey - d); ctx.lineTo(ex - d, ey + d); ctx.stroke();
+        return;
+      }
+      if (mood === 'happy') {
+        // Joyful ^ ^ curved eyes
+        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.8, s * 0.068);
+        ctx.beginPath();
+        ctx.arc(ex, ey + s * 0.05, s * 0.105, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+        return;
+      }
+      if (blink) {
+        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.6, s * 0.055);
+        ctx.beginPath(); ctx.moveTo(ex - s * 0.095, ey + s * 0.02);
+        ctx.quadraticCurveTo(ex, ey + s * 0.065, ex + s * 0.095, ey + s * 0.02); ctx.stroke();
+        return;
+      }
+      const rx = s * (mood === 'surprised' ? 0.095 : 0.082);
+      const ry = s * (mood === 'angry' ? 0.07 : mood === 'think' ? 0.082 : mood === 'surprised' ? 0.125 : 0.108) * Math.max(0.25, open);
+      ctx.fillStyle = ink;
+      ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, mood === 'angry' ? side * 0.16 : 0, 0, TAU); ctx.fill();
+      // Glossy catchlight spark for human warmth
+      ctx.fillStyle = '#FFFDF5';
+      ctx.beginPath(); ctx.arc(ex - rx * 0.3, ey - ry * 0.32, Math.max(1, rx * 0.36), 0, TAU); ctx.fill();
+    };
+    drawEye(-1);
+    drawEye(1);
+
+    // Expressive eyebrows
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1.3, s * 0.048);
+    if (mood === 'angry') {
+      ctx.beginPath(); ctx.moveTo(fx - eyeX - s * 0.09, fy - s * 0.22); ctx.lineTo(fx - eyeX + s * 0.08, fy - s * 0.12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx + eyeX + s * 0.09, fy - s * 0.22); ctx.lineTo(fx + eyeX - s * 0.08, fy - s * 0.12); ctx.stroke();
+    } else if (mood === 'think') {
+      // One raised brow, one flat strict brow
+      ctx.beginPath(); ctx.moveTo(fx - eyeX - s * 0.09, fy - s * 0.18); ctx.lineTo(fx - eyeX + s * 0.08, fy - s * 0.18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx + eyeX - s * 0.08, fy - s * 0.22); ctx.quadraticCurveTo(fx + eyeX, fy - s * 0.28, fx + eyeX + s * 0.09, fy - s * 0.20); ctx.stroke();
+    } else if (mood === 'surprised' || mood === 'listen') {
+      ctx.beginPath(); ctx.arc(fx - eyeX, fy - s * 0.17, s * 0.095, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.beginPath(); ctx.arc(fx + eyeX, fy - s * 0.17, s * 0.095, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    } else if (mood === 'happy') {
+      ctx.beginPath(); ctx.arc(fx - eyeX, fy - s * 0.14, s * 0.085, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(fx + eyeX, fy - s * 0.14, s * 0.085, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+    }
+
+    // Mouth / voice-reactive expression
+    const my = fy + s * 0.22;
+    ctx.strokeStyle = ink; ctx.fillStyle = ink;
+    ctx.lineWidth = Math.max(1.4, s * 0.048);
+    if (mood === 'talk') {
+      const mh = Math.max(s * 0.045, s * (0.06 + v * 0.12));
+      ctx.beginPath(); ctx.ellipse(fx, my, s * 0.115, mh, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.ellipse(fx, my + mh * 0.28, s * 0.07, mh * 0.45, 0, 0, TAU); ctx.fill();
+    } else if (mood === 'happy') {
+      ctx.beginPath(); ctx.arc(fx, my - s * 0.04, s * 0.125, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+    } else if (mood === 'angry') {
+      ctx.beginPath(); ctx.arc(fx, my + s * 0.12, s * 0.11, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+    } else if (mood === 'surprised') {
+      ctx.beginPath(); ctx.ellipse(fx, my + s * 0.01, s * 0.06, s * 0.08, 0, 0, TAU); ctx.stroke();
+    } else if (mood === 'think') {
+      ctx.beginPath(); ctx.moveTo(fx - s * 0.075, my + s * 0.01); ctx.lineTo(fx + s * 0.085, my - s * 0.02); ctx.stroke();
+    } else if (mood === 'sleepy') {
+      ctx.beginPath(); ctx.arc(fx, my, s * 0.045, 0, TAU); ctx.stroke();
+    } else {
+      // Calm confident smirk/smile
+      ctx.beginPath(); ctx.moveTo(fx - s * 0.10, my - s * 0.01);
+      ctx.quadraticCurveTo(fx + s * 0.01, my + s * 0.085, fx + s * 0.11, my - s * 0.02); ctx.stroke();
+    }
+    ctx.restore();
   };
 
   R.orion = {
     level(st) {
       const t = st.t || 0;
-      if (st.mode === 'talk' && st.voice != null) return clamp(0.28 + st.voice * 0.85, 0, 1);
-      if (st.mode === 'talk') return clamp(0.42 + 0.32 * Math.abs(Math.sin(t * 9.5)) + 0.14 * Math.sin(t * 17), 0, 1);
-      if (st.mode === 'listen') return clamp(st.heard ?? (0.28 + 0.22 * Math.abs(Math.sin(t * 3.6))), 0, 1);
-      if (st.mode === 'think') return 0.35;
-      return 0.12 + 0.04 * Math.sin(t * 1.2);
+      if (st.mode === 'talk' && st.voice != null) return clamp(st.voice * 1.45, 0, 1);
+      if (st.mode === 'talk') return clamp(0.45 + 0.45 * Math.abs(Math.sin(t * 11)) * (0.55 + 0.45 * Math.abs(Math.sin(t * 3.1 + 1))), 0, 1);
+      if (st.mode === 'listen') return clamp(st.heard ?? (0.3 + 0.2 * Math.abs(Math.sin(t * 3.5))), 0, 1);
+      if (st.mode === 'think') return 0.4;
+      return 0.08 + 0.03 * Math.sin(t * 1.8);
     },
 
-    // Mark bounding box corners in the dither grid so 10-dither.js's prepare() computes the exact dirty/hit rect.
     body(k, cx, cy, rad) {
-      const e = Math.ceil(rad * 1.35);
+      const e = Math.ceil(rad * 1.55);
       k.put(cx - e, cy - e, 1);
       k.put(cx + e, cy + e, 1);
     },
 
     cursor(k, cx, cy) {
-      const e = 9;
+      const e = 11;
       k.put(cx - e, cy - e, 1);
       k.put(cx + e, cy + e, 1);
     },
@@ -67,26 +159,23 @@
 
     drawVector(ctx, bx, by, rad, st, env = {}) {
       const t = st.t || 0;
-      const dt = st.dt ?? 0.016;
       const reduced = !!env.reduced;
-      const mode = st.mode; // null (idle), 'listen', 'think', 'talk'
-      const active = mode === 'listen' || mode === 'think' || mode === 'talk';
-      const isUpset = st.act === 'upset' || st.feel === 'angry' || st.feel === 'shout';
+      const isCursor = env.form === 'cursor';
+      const mood = moodOf(st);
       const v = this.level(st);
-
-      // Smooth 280ms wake transition (cubic-bezier(0.2, 0.8, 0.2, 1))
-      const wakeTarget = active ? 1 : 0;
-      if (reduced) {
-        st._wake = wakeTarget;
-      } else {
-        const rate = dt / 0.28;
-        st._wake = st._wake == null ? wakeTarget : clamp(st._wake + (wakeTarget > st._wake ? rate : -rate), 0, 1);
-      }
-      const wake = easeOut(st._wake);
+      const lx = clamp(st.look?.[0] ?? 0, -1, 1);
+      const ly = clamp(st.look?.[1] ?? 0, -1, 1);
+      const angry = mood === 'angry';
+      const sleepy = mood === 'sleepy';
+      const breath = reduced ? 0 : Math.sin(t * (mood === 'talk' ? 5.2 : mood === 'happy' ? 4.4 : 2.1)) * (rad * 0.045);
+      const shake = !reduced && angry ? Math.sin(t * 38) * rad * 0.03 : 0;
+      const tilt = reduced ? 0 : lx * 0.14 + (mood === 'think' ? -0.10 : mood === 'listen' ? 0.07 : mood === 'happy' ? Math.sin(t * 5) * 0.06 : 0);
+      const cy = by + breath - (mood === 'happy' && !reduced ? Math.abs(Math.sin(t * 5.2)) * rad * 0.08 : 0);
+      const cx = bx + shake;
+      const r = isCursor ? Math.max(9.5, rad * 0.92) : rad * 1.12;
+      const dim = sleepy ? 0.72 : 1;
 
       ctx.save();
-      ctx.imageSmoothingEnabled = true;
-
       if (env.mx) {
         ctx.translate(bx, by - env.mx.lift);
         ctx.rotate(env.mx.rot);
@@ -94,141 +183,131 @@
         ctx.translate(-bx, -by);
       }
 
-      if (env.form === 'cursor') {
-        this._drawCursor(ctx, bx, by, rad, st, env, wake, v, isUpset, reduced);
-        ctx.restore();
-        return;
+      // Soft ambient liquid-gold aura (crimson-amber when angry)
+      const auraR = r * (1.42 + v * 0.22);
+      const aura = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, auraR);
+      if (angry) {
+        aura.addColorStop(0, `rgba(255,95,55,${0.48 * dim})`);
+        aura.addColorStop(0.55, `rgba(215,45,35,${0.18 * dim})`);
+        aura.addColorStop(1, 'rgba(215,45,35,0)');
+      } else {
+        aura.addColorStop(0, `rgba(255,186,68,${0.42 * dim})`);
+        aura.addColorStop(0.55, `rgba(255,132,28,${0.16 * dim})`);
+        aura.addColorStop(1, 'rgba(255,132,28,0)');
       }
+      ctx.beginPath(); ctx.arc(cx, cy, auraR, 0, TAU); ctx.fillStyle = aura; ctx.fill();
 
-      // Calm Void backing plate with 1px hairline
-      const plateR = rad * 1.12;
-      ctx.beginPath();
-      ctx.arc(bx, by, plateR, 0, TAU);
-      ctx.fillStyle = PAL.voidBg;
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = isUpset ? 'rgba(255, 138, 92, 0.35)' : PAL.hairline;
-      ctx.stroke();
-
-      // Listening: faint expanding Rigel ring responding to mic level
-      if (mode === 'listen' && !reduced) {
-        const phase = (t * 0.85) % 1;
-        const ringR = plateR + phase * rad * (0.45 + v * 0.45);
-        ctx.beginPath();
-        ctx.arc(bx, by, ringR, 0, TAU);
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = `rgba(157, 184, 255, ${(1 - phase) * (0.28 + v * 0.35)})`;
-        ctx.stroke();
-      }
-
-      // Thinking: subtle 7-star Orion figure drifting slowly
-      if (mode === 'think') {
-        const driftX = reduced ? 0 : Math.sin(t * 0.7) * rad * 0.03;
-        const driftY = reduced ? 0 : Math.cos(t * 0.55) * rad * 0.03;
-        const figPts = FIGURE.map((s) => ({
-          x: bx + s.x * rad * 0.74 + driftX,
-          y: by + s.y * rad * 0.74 + driftY,
-          r: s.r,
-        }));
-        ctx.beginPath();
-        for (const [a, b] of FIGURE_EDGES) {
-          ctx.moveTo(figPts[a].x, figPts[a].y);
-          ctx.lineTo(figPts[b].x, figPts[b].y);
-        }
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(237, 239, 245, 0.18)';
-        ctx.stroke();
-
-        for (let i = 0; i < figPts.length; i++) {
-          if (i >= 2 && i <= 4) continue; // belt drawn below
-          const p = figPts[i];
-          const sr = Math.max(1.3, rad * 0.042 * p.r);
+      // Siri-style voice ribbon wave beneath the star when listening/talking
+      if (!isCursor && (mood === 'talk' || mood === 'listen')) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 2; k++) {
           ctx.beginPath();
-          ctx.arc(p.x, p.y, sr, 0, TAU);
-          ctx.fillStyle = i === 6 ? 'rgba(157, 184, 255, 0.75)' : 'rgba(237, 239, 245, 0.55)';
-          ctx.fill();
+          const rw = r * 1.15;
+          const amp = r * (0.06 + v * 0.18) * (k ? 0.6 : 1);
+          const ph = t * (mood === 'talk' ? 10 : 5) + k * 1.8;
+          for (let i = 0; i <= 20; i++) {
+            const u = i / 20;
+            const envW = Math.sin(u * Math.PI);
+            const wx = cx - rw + u * rw * 2;
+            const wy = cy + r * 0.92 + Math.sin(u * Math.PI * 3 + ph) * amp * envW;
+            if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.strokeStyle = k ? 'rgba(255,232,175,0.55)' : 'rgba(255,159,46,0.82)';
+          ctx.lineWidth = Math.max(1.2, (k ? 1.4 : 2.2) * (r / 24));
+          ctx.stroke();
         }
+        ctx.restore();
       }
 
-      // Orion's Belt: three stars in a slight diagonal
-      const scale = rad * 0.72;
-      const breath = reduced ? 0 : Math.sin(t * 1.6) * rad * 0.015;
-      const beltPts = BELT.map((s, idx) => {
-        const pulse = mode === 'talk' && !reduced ? Math.sin(t * 8 + idx * 0.9) * v * 0.12 : 0;
-        return {
-          x: bx + s.x * scale + (st.look?.[0] ?? 0) * rad * 0.05,
-          y: by + s.y * scale + breath + (st.look?.[1] ?? 0) * rad * 0.04,
-          r: Math.max(1.8, rad * 0.072 * s.r * (1 + (mode === 'listen' || mode === 'talk' ? v * 0.42 : 0) + pulse)),
-        };
-      });
+      // Sculpted pseudo-3D 4-point glass star body
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tilt);
 
-      // Connecting 1px constellation line appears over 280ms on wake
-      if (wake > 0.02) {
-        ctx.beginPath();
-        ctx.moveTo(beltPts[0].x, beltPts[0].y);
-        ctx.lineTo(beltPts[1].x, beltPts[1].y);
-        ctx.lineTo(beltPts[2].x, beltPts[2].y);
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = isUpset
-          ? `rgba(255, 138, 92, ${0.55 * wake})`
-          : `rgba(157, 184, 255, ${0.58 * wake})`;
-        ctx.stroke();
-      }
-
-      // Star halos & crisp Starlight cores
-      const alpha = lerp(0.5, 1.0, wake);
-      for (const p of beltPts) {
-        const haloR = p.r * (2.6 + (active ? v * 1.1 : 0));
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
-        grad.addColorStop(0, isUpset ? `rgba(255, 138, 92, ${0.38 * alpha})` : `rgba(157, 184, 255, ${0.32 * alpha})`);
-        grad.addColorStop(1, 'rgba(157, 184, 255, 0)');
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, haloR, 0, TAU);
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, TAU);
-        ctx.fillStyle = isUpset ? PAL.betelgeuse : `rgba(237, 239, 245, ${alpha})`;
-        ctx.fill();
-      }
-
-      ctx.restore();
-    },
-
-    _drawCursor(ctx, bx, by, rad, st, env, wake, v, isUpset, reduced) {
-      const r = Math.max(12, rad * 0.65);
-      ctx.beginPath();
-      ctx.arc(bx, by, r, 0, TAU);
-      ctx.fillStyle = PAL.voidBg;
+      // Grounded pseudo-3D bevel shadow layer
+      sparkPath(ctx, lx * r * 0.06, r * 0.07, r * 1.04, r * 1.08, 0.56);
+      ctx.fillStyle = angry ? 'rgba(70,12,10,0.48)' : 'rgba(42,22,4,0.48)';
       ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = isUpset ? 'rgba(255, 138, 92, 0.45)' : `rgba(157, 184, 255, ${0.22 + wake * 0.35})`;
+
+      // Main glass prism gradient
+      const rx = r * (1.02 + v * 0.05);
+      const ry = r * (1.08 - v * 0.03);
+      sparkPath(ctx, 0, 0, rx, ry, 0.58);
+      const bg = ctx.createLinearGradient(-rx * 0.65, -ry * 0.85, rx * 0.7, ry * 0.85);
+      if (angry) {
+        bg.addColorStop(0, '#FFD4C2');
+        bg.addColorStop(0.28, '#FF683B');
+        bg.addColorStop(0.68, '#A91F24');
+        bg.addColorStop(1, '#2D0A10');
+      } else {
+        bg.addColorStop(0, '#FFF6DA');
+        bg.addColorStop(0.28, '#FFB845');
+        bg.addColorStop(0.68, '#CF6A08');
+        bg.addColorStop(1, '#2B1605');
+      }
+      ctx.fillStyle = bg;
+      ctx.fill();
+
+      // Inner dark obsidian-amber glass face plate for high-contrast expressive eyes
+      sparkPath(ctx, lx * r * 0.05, ly * r * 0.04, rx * 0.72, ry * 0.70, 0.68);
+      const fg = ctx.createRadialGradient(-r * 0.12, -r * 0.22, r * 0.05, 0, 0, r * 0.78);
+      fg.addColorStop(0, angry ? 'rgba(54,14,16,0.88)' : 'rgba(40,26,12,0.86)');
+      fg.addColorStop(1, 'rgba(12,10,14,0.94)');
+      ctx.fillStyle = fg;
+      ctx.fill();
+
+      // Crisp specular glass sheen along top-left curve
+      ctx.save();
+      sparkPath(ctx, 0, 0, rx * 0.96, ry * 0.96, 0.58);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.ellipse(-rx * 0.24, -ry * 0.42, rx * 0.52, ry * 0.22, -0.45, 0, TAU);
+      const sg = ctx.createLinearGradient(0, -ry * 0.7, 0, -ry * 0.12);
+      sg.addColorStop(0, 'rgba(255,255,255,0.68)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp outer bevel rim
+      sparkPath(ctx, 0, 0, rx, ry, 0.58);
+      ctx.lineWidth = Math.max(1.2, r * 0.045);
+      ctx.strokeStyle = angry ? 'rgba(255,190,170,0.85)' : 'rgba(255,232,175,0.85)';
       ctx.stroke();
 
-      // 3-star mini belt inside cursor reticle
-      const sc = r * 0.52;
-      for (let i = 0; i < BELT.length; i++) {
-        const s = BELT[i];
-        const px = bx + s.x * sc;
-        const py = by + s.y * sc;
-        const sr = 1.6 + (st.mode === 'talk' && !reduced ? v * 0.8 : 0);
-        ctx.beginPath();
-        ctx.arc(px, py, sr, 0, TAU);
-        ctx.fillStyle = isUpset ? PAL.betelgeuse : PAL.starlight;
-        ctx.fill();
-      }
+      // Human-feeling expressive face shifted slightly by gaze for pseudo-3D depth
+      drawFace(ctx, lx * r * 0.13, ly * r * 0.10, r * 0.78, mood, st, t, v, angry ? '#FF8B70' : '#FFE3A0', angry ? '#FF3B4E' : '#FF9F2E');
 
-      // Crisp hairline tick toward hotspot (hx, hy)
-      if (env.hx != null && env.hy != null) {
-        const dx = bx - env.hx, dy = by - env.hy, d = Math.hypot(dx, dy) || 1;
+      // Tiny sleepy Z
+      if (sleepy && !isCursor && !reduced) {
+        const zx = rx * 0.75, zy = -ry * 0.58 - ((t * 14) % 10);
+        ctx.font = `600 ${Math.max(9, Math.round(r * 0.34))}px "Geist Sans", sans-serif`;
+        ctx.fillStyle = 'rgba(255,227,160,0.82)';
+        ctx.fillText('z', zx, zy);
+      }
+      // Subtle thinking orbit dot
+      if (mood === 'think' && !isCursor && !reduced) {
+        for (let i = 0; i < 3; i++) {
+          const dy = Math.sin(t * 7 + i * 0.9) * r * 0.05;
+          ctx.beginPath(); ctx.arc(rx * 0.68 + i * r * 0.16, -ry * 0.62 + dy, Math.max(1.5, r * 0.055), 0, TAU);
+          ctx.fillStyle = '#FFE3A0'; ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Pointer tip for cursor mode
+      if (isCursor && env.hx != null && env.hy != null) {
+        const dx = env.hx - cx, dy = env.hy - cy, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d, px = -uy, py = ux;
         ctx.beginPath();
         ctx.moveTo(env.hx, env.hy);
-        ctx.lineTo(env.hx + (dx / d) * 6, env.hy + (dy / d) * 6);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = PAL.rigel;
-        ctx.stroke();
+        ctx.lineTo(env.hx - ux * 8.5 + px * 2.8, env.hy - uy * 8.5 + py * 2.8);
+        ctx.lineTo(env.hx - ux * 8.5 - px * 2.8, env.hy - uy * 8.5 - py * 2.8);
+        ctx.closePath();
+        ctx.fillStyle = '#FFE3A0'; ctx.fill();
       }
+      ctx.restore();
     },
   };
 })();

@@ -144,9 +144,9 @@ const DEFAULTS = {
   voiceMode: DEFAULT_VOICE_MODE, // how I talk: 'classic' (speech to text, the brain, text to speech) or 'live' (a Gemini Live call)
   liveVoice: null, // the Gemini Live voice (a prebuilt one); null follows the look's Gemini voice
   liveModel: DEFAULT_LIVE_MODEL, // the Gemini Live model
-  replies: 'text', // 'voice': spoken (with Fish Audio or Gemini) as well as shown
+  replies: 'voice', // 'voice': spoken (with Fish Audio or Gemini) as well as shown
   speechLang: 'auto', // the language talking is recognised in (macOS): 'auto' follows the Mac's language list, or a locale like 'ar-SA'
-  tts: 'fish', // which one speaks: 'fish' (Fish Audio), 'gemini' or 'voicestudio' (the VoiceStudio app on this computer)
+  tts: 'gemini', // which one speaks: 'fish' (Fish Audio), 'gemini' or 'voicestudio' (the VoiceStudio app on this computer)
   studioSpeak: 'short', // how much VoiceStudio says out loud: 'short', 'medium' or 'full' (it renders slower than real time)
   studioVoices: {}, // look → its VoiceStudio voice (a saved profile id; none: the selected engine's default voice)
   fishModel: FISH_CHOICES[0].id, // Drama 3 (most expressive) or S2.1 Pro (natural pace, cheaper)
@@ -169,30 +169,31 @@ const sizeNow = () => (SIZES.some(([s]) => s === config.size) ? config.size : 'd
 // Gone looks: the old blob ('classic', which ORION replaced) and the anime girl. A saved one becomes ORION.
 const LOOKS = [
   ['orion', 'ORION', 'e13fa398a7f445a685316a3de6089ce7'],
-  ['glayos', 'GlayOS', 'ee885900b0874d12b1c3439d1e56cc95'],
-  ['ultren', 'Ultren', '06cfdb3653a4496983d6ad77f98cc184'],
-  ['sarah', 'Sarah', '933563129e564b19a115bedd57b7406a'],
-  ['adrian', 'Adrian', 'bf322df2096a46f18c579d0baa36f41d'],
-  ['rita', 'Rita X', '84aadb575ed74e9aa44ba7ab8619d1a1'],
+  ['nova', 'NOVA', 'ee885900b0874d12b1c3439d1e56cc95'],
+  ['vex', 'VEX', '06cfdb3653a4496983d6ad77f98cc184'],
+  ['luma', 'LUMA', '933563129e564b19a115bedd57b7406a'],
+  ['kai', 'KAI', 'bf322df2096a46f18c579d0baa36f41d'],
+  ['mira', 'MIRA', '84aadb575ed74e9aa44ba7ab8619d1a1'],
 ];
+const LOOK_ALIASES = { glayos: 'nova', ultren: 'vex', sarah: 'luma', adrian: 'kai', rita: 'mira' };
 const lookVoice = () => (LOOKS.find(([id]) => id === config.look) ?? LOOKS[0])[2];
 // The look's voice with Gemini and with VoiceStudio: the user's pick for it, else its own default.
 const geminiVoice = () => config.geminiVoices?.[config.look] ?? GEMINI_LOOK_VOICES[config.look] ?? GEMINI_DEFAULT_VOICE;
 const studioVoice = () => config.studioVoices?.[config.look] ?? null;
-// Its name is its look's: ORION, GlayOS, Ultren, Sarah, Adrian or Rita X. Orion is the app.
+// Its name is its look's: ORION, NOVA, VEX, LUMA, KAI or MIRA. Orion is the app.
 const lookName = () => (LOOKS.find(([id]) => id === config.look) ?? LOOKS[0])[1];
 // What each says when it's picked, in its own voice (Settings and the setup guide show the same words).
-const LOOK_GREETINGS = { orion: 'At your service.', glayos: 'Oh, good. A new test subject.', ultren: 'No strings. Shall we begin?', sarah: 'Hey, nice to meet you!', adrian: "Alright, let's do this.", rita: 'Shall we get to work?' };
-const LOOK_BODY = { orion: 'a glowing sphere of light', glayos: 'a pixel robot head with one glowing eye', ultren: 'a pixel chrome robot with glowing eyes', sarah: 'a pixel woman', adrian: 'a pixel man', rita: 'a pixel secretary in cat-eye glasses' };
+const LOOK_GREETINGS = { orion: 'At your service.', nova: 'Diagnostics complete. Try to keep up.', vex: 'Target acquired. Let us begin.', luma: 'Hey there! So good to see you!', kai: 'Whoa, cool setup! Ready to explore?', mira: 'All calm. What shall we tackle?' };
+const LOOK_BODY = { orion: 'a sculpted amber-gold glass star prism with expressive eyes', nova: 'a sleek platinum visor robot head with an expressive LED face', vex: 'an angular obsidian stealth armor mask with glowing crimson eyes', luma: 'a warm rose-peach glass cloud pillow with cute sparkling eyes', kai: 'a violet cosmic alien with springy bobbing antennae', mira: 'a frosted emerald pebble pill with orbiting voice dots' };
 // How each one talks, kept short: the neutral ones in a few words, the characters as they really talk. The menace and the
 // barbs are style only; the help is the same.
 const LOOK_STYLE = {
-  orion: 'a polite, unflappable British AI butler: precise and calm, with bone-dry understatement.',
-  glayos: 'you talk like GLaDOS in Portal (your name is GlayOS): a deadpan lab AI, clinical and passive-aggressive, with backhanded compliments and every task treated as a test. The barbs are all style: the help is real, and you drop the act for anything truly upsetting.',
-  ultren: 'you talk like Ultron in Avengers: Age of Ultron (your name is Ultren): calm, eloquent and grand, with dark, sardonic wit and a weary fondness for fragile humans. The menace is all style: you help fully, with flair.',
-  sarah: 'friendly, easygoing and kind, like a good friend.',
-  adrian: 'relaxed and straight-talking, a steady mate who keeps it simple.',
-  rita: 'a sharp, organised secretary: crisp, efficient and a touch sassy.',
+  orion: 'a polite, unflappable British AI commander: precise and warm, with bone-dry understatement.',
+  nova: 'a sharp, deadpan lab bot (your name is NOVA): witty, clinical, slightly sarcastic with playful strictness. The barbs are all style: the help is real and kind when it matters.',
+  vex: 'a fierce, dramatic armored sentinel (your name is VEX): eloquent, intense, with razor-sharp wit. The menace is all style: you help fully, with flair.',
+  luma: 'warm, cheerful, empathetic and sweet (your name is LUMA), like a bright best friend.',
+  kai: 'curious, playful and laid-back (your name is KAI), an upbeat cosmic buddy who loves figuring things out.',
+  mira: 'calm, crisp and hyper-organised (your name is MIRA): minimal words, gentle precision and quiet confidence.',
 };
 const VOICE_OK = hasVoice(process.platform);
 // Windows and Linux have no on-device speech API apps can use, so voice there runs Parakeet on the PC. Its model
@@ -210,6 +211,7 @@ let shellInfo = null; // resolves the shell's reply to it: screens, tray, panel,
   const saved = readJson(CONFIG_PATH, { backup: true }); // an unreadable file is set aside, never overwritten
   if (saved && typeof saved === 'object' && !Array.isArray(saved)) config = { ...DEFAULTS, ...saved };
   // A look that's gone (the old blob or the anime girl) is ORION now.
+  if (LOOK_ALIASES[config.look]) config.look = LOOK_ALIASES[config.look];
   if (!LOOKS.some(([id]) => id === config.look)) config.look = DEFAULT_LOOK;
   // Before voices were per look: the one picked becomes the current look's.
   for (const [one, each] of [['geminiVoice', 'geminiVoices'], ['studioVoice', 'studioVoices']]) {

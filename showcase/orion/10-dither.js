@@ -838,6 +838,14 @@
             else bubble(gx, gy, icon);
           }
           plug?.gridOver?.(env);
+          const J = drawn(look);
+          if (J?.drawVector) {
+            const padPx = form === 'cursor' ? Math.max(30, R * 1.15, (AY + 2) * P) : R * 1.78;
+            dx0 = Math.min(dx0, clamp(Math.floor((bx - padPx) / P), 0, gw - 1));
+            dy0 = Math.min(dy0, clamp(Math.floor((by - padPx) / P), 0, gh - 1));
+            dx1 = Math.max(dx1, clamp(Math.ceil((bx + padPx) / P), 0, gw - 1));
+            dy1 = Math.max(dy1, clamp(Math.ceil((by + padPx) / P), 0, gh - 1));
+          }
           pd = dx1 >= dx0 ? [dx0, dy0, dx1 + 1, dy1 + 1] : null;
           // Tools, guides and cards also draw outside the grid, so they get the whole screen.
           if (!clear || plug?.wide?.()) rect = [0, 0, gw, gh];
@@ -861,9 +869,14 @@
           // A fingerprint of the picture: the lit cells, where the patch sits and the glide offset. NaN (never equal)
           // whenever something is also drawn outside the grid or the CRT effect is playing.
           let sig = NaN;
-          if (clear && pd && !performing && !crtXform() && !mo && (!plug || plug.quiet?.())) {
+          const vecLive = !!J?.drawVector && !env.reduced;
+          if (clear && pd && !performing && !crtXform() && !mo && !vecLive && (!plug || plug.quiet?.())) {
             let h = 2166136261 ^ (rect[0] * 73856093) ^ (rect[1] * 19349663) ^ (rect[2] * 83492791) ^ rect[3];
             for (let y = pd[1] * K; y < pd[3] * K; y++) for (let i = y * IW + pd[0] * K, e = y * IW + pd[2] * K; i < e; i++) h = Math.imul(h ^ u32[i], 16777619);
+            if (J?.drawVector) {
+              const key = `${look}|${form}|${jst.mode}|${jst.feel}|${jst.act}|${jst.open < 0.35 ? 0 : 1}|${jst.happy > 0.5 ? 1 : 0}|${jst.wide > 0.5 ? 1 : 0}|${jst.dizzy > 0.5 ? 1 : 0}|${jst.sleepy > 0.5 ? 1 : 0}|${Math.round((jst.look?.[0] ?? 0) * 10)}|${Math.round((jst.look?.[1] ?? 0) * 10)}|${Math.round((jst.voice ?? 0) * 10)}|${Math.round((jst.heard ?? 0) * 10)}`;
+              for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+            }
             const glide = !!m.drive && pres.state === 'shown';
             const gx = glide ? Math.round((bx - Math.round(bx / P) * P) * 20) : 0, gy = glide ? Math.round((by - Math.round(by / P) * P) * 20) : 0;
             sig = Math.imul(h ^ (gx * 31 + gy * 1009), 16777619);
@@ -881,8 +894,9 @@
           const sx = cx0 * K, sy = cy0 * K, sw = (cx1 - cx0) * K, sh = (cy1 - cy0) * K;
           const X = cx0 * P, Y = cy0 * P, DW = (cx1 - cx0) * P, DH = (cy1 - cy0) * P;
           const crt = crtXform(), mx = morphXform();
-          const vectorOrion = look === 'orion' && !crt && !!Orion.orion?.drawVector;
-          if (!vectorOrion) {
+          const J = drawn(look);
+          const useVector = !!J?.drawVector;
+          if (!useVector) {
             octx.putImageData(img, 0, 0, sx, sy, sw, sh);
             ctx.imageSmoothingEnabled = false;
           }
@@ -893,10 +907,20 @@
           // Snapped to whole screen pixels: a part-pixel shift resamples the dots unevenly, so they'd shimmer.
           const dpr = env.dpr || 1;
           if (glide) ctx.translate(Math.round((bx - Math.round(bx / P) * P) * dpr) / dpr, Math.round((by - Math.round(by / P) * P) * dpr) / dpr);
-          if (vectorOrion) {
-            Orion.orion.drawVector(ctx, bx, by, R, jst, { ...env, form, hx: bx - AX * P, hy: by - AY * P, mx });
-          } else {
+          if (useVector) {
             if (crt) {
+              const e = Math.min(1, Math.max(0, crt.sy));
+              const s = 0.72 + 0.28 * e;
+              ctx.save();
+              ctx.globalAlpha *= e;
+              ctx.translate(bx, by); ctx.scale(s, s); ctx.translate(-bx, -by);
+              J.drawVector(ctx, bx, by, R, jst, { ...env, form, hx: bx - AX * P, hy: by - AY * P, mx });
+              ctx.restore();
+            } else {
+              J.drawVector(ctx, bx, by, R, jst, { ...env, form, hx: bx - AX * P, hy: by - AY * P, mx });
+            }
+          } else {
+            if (crt && !useVector) {
               ctx.save();
               ctx.translate(bx, by); ctx.scale(Math.max(crt.sx, 0.0001), crt.sy); ctx.translate(-bx, -by);
             } else if (mx) {
@@ -923,7 +947,7 @@
             }
             if (mx) ctx.restore();
           }
-          if (crt) {
+          if (crt && !useVector) {
             ctx.restore();
             const hot = `rgb(${PAL[L].join(',')})`, glow = `rgb(${PAL[L - 1].join(',')})`;
             ctx.save(); ctx.globalCompositeOperation = 'lighter';

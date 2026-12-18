@@ -7,12 +7,12 @@
   const R = window.Orion;
   if (!R || typeof document === 'undefined') return;
 
-  // ---------------------------------------------------------------- look (Constellation)
+  // ---------------------------------------------------------------- look (Apple Liquid Glass)
   const P = 4, MONO = '"Geist Mono", "Orion Arabic", ui-monospace, monospace', DOTO = '"Geist Sans", "Geist Mono", "Orion Arabic", ui-sans-serif, sans-serif';
-  const ACC = '#9DB8FF', HOT = '#EDEFF5', MID = '#6E85BF', DEEP = '#12141A', EDGE = 'rgba(7,8,11,0.75)';
-  const GLASS = 'rgba(18,20,26,0.94)', TEXT = '#EDEFF5', DIM = '#8A90A0', INKDARK = '#07080B';
-  const TONES = { accent: ACC, teal: '#9DB8FF', amber: '#EDEFF5', coral: '#FF8A5C', lilac: '#9DB8FF', sky: '#9DB8FF', lime: '#EDEFF5', red: '#FF8A5C', white: '#EDEFF5' };
-  const LED = ['#07080B', '#12141A', '#8A90A0', '#9DB8FF', '#EDEFF5'];
+  const ACC = '#FF9F2E', HOT = '#F5F7FA', MID = '#9AA3B5', DEEP = '#1C202B', EDGE = 'rgba(11,13,20,0.72)';
+  const GLASS = 'rgba(15,17,24,0.86)', TEXT = '#F5F7FA', DIM = '#9AA3B5', INKDARK = '#140B02';
+  const TONES = { accent: ACC, teal: '#FF9F2E', amber: '#FFBD66', coral: '#FF5C5C', lilac: '#B8C4E0', sky: '#7EB8FF', lime: '#5CE0A0', red: '#FF5C5C', white: '#F5F7FA' };
+  const LED = ['#0B0D14', '#1E2230', '#7B8498', '#FF9F2E', '#F5F7FA'];
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const tone = (t) => TONES[t] || ACC;
   const now = () => performance.now() / 1000;
@@ -23,7 +23,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mixHex = (a, b, k) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
-  const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
+  const rgba = (h, a) => (String(h).startsWith('#') ? `rgba(${hex(h).join(',')},${a})` : h);
   const sfx = (n) => R.sfx?.play(n);
   const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => reducedMQ.matches;
@@ -49,12 +49,21 @@
     r = clamp(r, 0, Math.min(w, h) / 2);
     return [...arc(x + w - r, y + r, r, r, -Math.PI / 2, 0, 10), ...arc(x + w - r, y + h - r, r, r, 0, Math.PI / 2, 10), ...arc(x + r, y + h - r, r, r, Math.PI / 2, Math.PI, 10), ...arc(x + r, y + r, r, r, Math.PI, Math.PI * 1.5, 10)];
   }
-  function stepped(x, y, w, h, c = 2 * P) {
-    const s = c / 2;
-    return [[x + c, y], [x + w - c, y], [x + w - c, y + s], [x + w - s, y + s], [x + w - s, y + c], [x + w, y + c], [x + w, y + h - c], [x + w - s, y + h - c], [x + w - s, y + h - s], [x + w - c, y + h - s], [x + w - c, y + h],
-      [x + c, y + h], [x + c, y + h - s], [x + s, y + h - s], [x + s, y + h - c], [x, y + h - c], [x, y + c], [x + s, y + c], [x + s, y + s], [x + c, y + s], [x + c, y]];
+  function stepped(x, y, w, h, c = 14) {
+    const r = clamp(c >= 8 ? 14 : Math.max(8, c * 2), 0, Math.min(w, h) / 2);
+    return roundRect(x, y, w, h, r);
   }
-  const steppedPath = (x, y, w, h, c) => { const p = new Path2D(); stepped(x, y, w, h, c).forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); return p; };
+  function steppedPath(x, y, w, h, c = 14) {
+    const r = clamp(c >= 8 ? 14 : Math.max(8, c * 2), 0, Math.min(w, h) / 2);
+    const p = new Path2D();
+    p.moveTo(x + r, y);
+    p.arcTo(x + w, y, x + w, y + h, r);
+    p.arcTo(x + w, y + h, x, y + h, r);
+    p.arcTo(x, y + h, x, y, r);
+    p.arcTo(x, y, x + w, y, r);
+    p.closePath();
+    return p;
+  }
   function catmull(pts, closed) {
     const Q = closed ? [pts[pts.length - 1], ...pts, pts[0], pts[1]] : [pts[0], ...pts, pts[pts.length - 1]], out = [];
     for (let i = 1; i < Q.length - 2; i++) for (let k = 0; k < 10; k++) {
@@ -175,8 +184,8 @@
       for (const c of [V, Lc]) c.restore();
       const sx = C[0] * DPR, sy = C[1] * DPR, sw = C[2] * DPR, sh = C[3] * DPR;
       V.save(); V.setTransform(1, 0, 0, 1, 0, 0);
-      if (hasFilter) { V.globalAlpha = 0.75; V.filter = `blur(${4 * DPR}px)`; V.drawImage(litC, sx, sy, sw, sh, sx, sy, sw, sh); V.filter = 'none'; V.globalAlpha = 1; }
-      else { V.shadowColor = rgba(ACC, 0.75); V.shadowBlur = 8 * DPR; }
+      if (hasFilter) { V.globalAlpha = 0.55; V.filter = `blur(${4 * DPR}px)`; V.drawImage(litC, sx, sy, sw, sh, sx, sy, sw, sh); V.filter = 'none'; V.globalAlpha = 1; }
+      else { V.shadowColor = rgba(ACC, 0.55); V.shadowBlur = 8 * DPR; }
       V.drawImage(litC, sx, sy, sw, sh, sx, sy, sw, sh);
       V.restore();
     });
@@ -234,13 +243,35 @@
     lit.save(); lit.lineCap = 'round'; lit.lineJoin = 'round'; lit.lineWidth = w; lit.strokeStyle = c;
     lit.shadowColor = c; lit.shadowBlur = 6; lit.stroke(stroke); lit.restore();
   }
-  // Our chrome for cards and chips: stepped corners, dark glass, an accent edge, a glint along the top.
+  // Frosted obsidian Liquid Glass chrome for cards and chips: smooth rounded corners, subtle rim, specular top highlight.
   function chrome(c, x, y, w, h, o = {}) {
-    const path = steppedPath(x, y, w, h, o.corner ?? 2 * P), edge = o.edge || ACC;
+    const r = o.corner ?? 14;
+    const path = steppedPath(x, y, w, h, r);
+    const rim = o.edge ? rgba(o.edge, 0.50) : 'rgba(255,255,255,0.22)';
     c.save();
-    c.fillStyle = o.fill || GLASS; c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fill(path);
-    c.shadowColor = rgba(edge, 0.7); c.shadowBlur = 8; c.shadowOffsetY = 0; c.strokeStyle = edge; c.lineWidth = 1.5; c.globalAlpha *= 0.9; c.stroke(path);
-    c.globalAlpha *= 0.6; c.shadowBlur = 0; c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 3 * P, y + 1.5); c.lineTo(x + Math.min(w * 0.45, 90), y + 1.5); c.stroke();
+    c.fillStyle = o.fill || GLASS;
+    c.shadowColor = 'rgba(0,0,0,0.48)';
+    c.shadowBlur = 24;
+    c.shadowOffsetY = 10;
+    c.fill(path);
+    c.shadowColor = 'transparent';
+    c.shadowBlur = 0;
+    c.shadowOffsetY = 0;
+    c.strokeStyle = rim;
+    c.lineWidth = 1;
+    c.stroke(path);
+    if (w > 28) {
+      const rr = clamp(r >= 8 ? 14 : Math.max(8, r * 2), 4, Math.min(w, h) / 2);
+      const gx0 = x + rr, gx1 = x + Math.min(w - rr, Math.max(rr + 12, w * 0.72));
+      if (gx1 > gx0) {
+        c.strokeStyle = 'rgba(255,255,255,0.22)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(gx0, y + 1);
+        c.lineTo(gx1, y + 1);
+        c.stroke();
+      }
+    }
     c.restore();
   }
   // Words typing themselves in; the last couple land white.
@@ -325,17 +356,21 @@
   }
 
   // ---------------------------------------------------------------- names: pixel tags on the calmest free spot
-  // A solid teal tag with a hard drop shadow; it lands in three pixel steps. Names, step numbers and buttons share it.
-  const CHIP = (k = 1) => `700 ${11 * k}px ${MONO}`;
-  const pillSize = (s) => [Math.round(textW(s, CHIP()) + 22), 23];
+  // Smooth pill tag/button with frosted specular rim and soft elevation.
+  const CHIP = (k = 1) => `600 ${11 * k}px ${MONO}`;
+  const pillSize = (s) => [Math.round(textW(s, CHIP()) + 24), 24];
   function chip(b, x, y, w, h, str, age, o = {}) {
     const k = o.k || 1, cx = x + w / 2, cy = y + h / 2 + 0.5, type = (age - 0.08) / (0.12 + String(str).length * 0.025), fill = o.color || ACC;
-    const u = clamp(age / 0.2, 0, 1), drop = reduced() ? 0 : Math.round((1 - u) * 3) * 3;
+    const u = clamp(age / 0.2, 0, 1), drop = reduced() ? 0 : (1 - u) * 6;
+    const face = new Path2D();
+    const rr = h / 2;
+    face.moveTo(x + rr, y); face.arcTo(x + w, y, x + w, y + h, rr); face.arcTo(x + w, y + h, x, y + h, rr); face.arcTo(x, y + h, x, y, rr); face.arcTo(x, y, x + w, y, rr); face.closePath();
     b.save(); b.translate(0, -drop);
-    if (o.down) b.translate(0, 2);
-    b.fillStyle = mixHex(fill, '#000000', 0.62); b.fill(steppedPath(x, y + (o.down ? 1 : 3), w, h, P));
-    b.fillStyle = o.hover ? mixHex(fill, '#ffffff', 0.3) : fill; b.fill(steppedPath(x, y, w, h, P));
-    b.fillStyle = 'rgba(255,255,255,0.55)'; b.fillRect(x + P, y + 1, w - 2 * P, 1.5); b.fillStyle = 'rgba(3,39,34,0.25)'; b.fillRect(x + P, y + h - 2.5, w - 2 * P, 1.5);
+    if (o.down) b.translate(0, 1);
+    b.shadowColor = 'rgba(0,0,0,0.34)'; b.shadowBlur = 10; b.shadowOffsetY = o.down ? 1 : 3;
+    b.fillStyle = o.hover ? mixHex(fill, '#ffffff', 0.22) : fill; b.fill(face);
+    b.shadowColor = 'transparent'; b.shadowBlur = 0; b.shadowOffsetY = 0;
+    b.strokeStyle = 'rgba(255,255,255,0.35)'; b.lineWidth = 1; b.stroke(face);
     typed(b, str, cx, cy, CHIP(k), INKDARK, type, { anchor: 'middle', baseline: 'middle', land: false });
     b.restore();
   }
@@ -463,18 +498,25 @@
       await name(m.part, s.marked, m.label);
     },
     async spotlight(m) {
-      const [x, y, w, h] = rectOf(m), p = 8, g = (v) => Math.round(v / P) * P, hole = [g(x - p), g(y - p), g(w + 2 * p), g(h + 2 * p)];
+      const [x, y, w, h] = rectOf(m), p = 10, hole = [x - p, y - p, w + 2 * p, h + 2 * p];
       add({ z: 0, part: m.part, screen: true, p: 1, box: () => [0, 0, W, H], draw(b, l, t) {
-        const u = clamp((t - this.born) / 0.5, 0, 1), BAND = 6, e = BAND * P;
-        b.fillStyle = `rgba(3,14,16,${0.62 * u})`;
-        const outer = new Path2D(); outer.rect(0, 0, W, H); outer.rect(hole[0] - e, hole[1] - e, hole[2] + 2 * e, hole[3] + 2 * e); b.fill(outer, 'evenodd');
-        // a dithered falloff round the opening (our pixels) instead of a blur
-        for (let gy = Math.floor((hole[1] - e) / P); gy < (hole[1] + hole[3] + e) / P; gy++) for (let gx = Math.floor((hole[0] - e) / P); gx < (hole[0] + hole[2] + e) / P; gx++) {
-          const cx = gx * P + 2, cy = gy * P + 2, dx = Math.max(hole[0] - cx, 0, cx - hole[0] - hole[2]), dy = Math.max(hole[1] - cy, 0, cy - hole[1] - hole[3]), d = Math.hypot(dx, dy) / P;
-          if (d === 0) continue;
-          if (d < BAND && (d / BAND) * 16 * u < B4[(((gy % 4) + 4) % 4) * 4 + (((gx % 4) + 4) % 4)] + 0.5) continue;
-          b.fillRect(gx * P, gy * P, P, P);
-        }
+        const u = clamp((t - this.born) / 0.45, 0, 1);
+        const outer = new Path2D();
+        outer.rect(0, 0, W, H);
+        const r = Math.min(14, hole[2] / 2, hole[3] / 2);
+        outer.moveTo(hole[0] + r, hole[1]);
+        outer.arcTo(hole[0] + hole[2], hole[1], hole[0] + hole[2], hole[1] + hole[3], r);
+        outer.arcTo(hole[0] + hole[2], hole[1] + hole[3], hole[0], hole[1] + hole[3], r);
+        outer.arcTo(hole[0], hole[1] + hole[3], hole[0], hole[1], r);
+        outer.arcTo(hole[0], hole[1], hole[0] + hole[2], hole[1], r);
+        outer.closePath();
+        b.save();
+        b.fillStyle = `rgba(8,10,16,${0.58 * u})`;
+        b.fill(outer, 'evenodd');
+        b.strokeStyle = rgba(ACC, 0.55 * u);
+        b.lineWidth = 1.5;
+        b.stroke(steppedPath(hole[0], hole[1], hole[2], hole[3], 14));
+        b.restore();
       } });
       sfx('focus'); await fly(x + w * 0.85, y + h + 10); await name(m.part, [x, y, w, h], m.label);
     },
@@ -648,9 +690,9 @@
         chrome(b, x, y, this.cw, this.ch, { edge: o.edge ? colorOf(this, this.color) : ACC });
         if (this.p < 1) return;
         if (bar) {
-          b.fillStyle = 'rgba(120,255,226,0.06)'; b.fillRect(x + 2, y + 2, w - 4, bar - 2);
-          b.fillStyle = DEEP; b.fillRect(x + 2, y + bar, w - 4, 1);
-          [0, 1].forEach((k) => { b.fillStyle = k ? DEEP : ACC; b.fillRect(x + 12 + k * 12, y + 11, 5, 5); });
+          b.fillStyle = 'rgba(255,255,255,0.04)'; b.fillRect(x + 2, y + 2, w - 4, bar - 2);
+          b.fillStyle = 'rgba(255,255,255,0.08)'; b.fillRect(x + 2, y + bar, w - 4, 1);
+          [0, 1].forEach((k) => { b.fillStyle = k ? 'rgba(255,255,255,0.22)' : ACC; b.beginPath(); b.arc(x + 14 + k * 12, y + 13, 2.5, 0, Math.PI * 2); b.fill(); });
           if (o.title) typed(b, ellipsize(String(o.title).toLowerCase(), w - 206, `500 10px ${MONO}`), x + w / 2, y + 17, `500 10px ${MONO}`, DIM, (t - this.done) / 0.4, { anchor: 'middle' });
           // pin: a pixel pushpin with the full-screen and close buttons, drawn like them; pinned, it sits on a lit tile
           // (the filled-button look), so the state shows by shape as well as colour. The card stays until its ×.
@@ -976,7 +1018,7 @@
       const c = await card(m, w, h, function (b, l, t, x, y, age) {
         const u = clamp(age / 1, 0, 1);
         if (ready) for (const [gx, gy, v] of cells) { if ((B4[(gy % 4) * 4 + (gx % 4)] + 0.5) / 16 > u * 1.05) continue; b.fillStyle = LED[v]; b.fillRect(x + ix + gx * 3, y + 12 + gy * 3, 3, 3); }
-        else { b.fillStyle = 'rgba(14,92,96,0.25)'; b.fillRect(x + ix, y + 12, pw, ph); typed(b, 'no picture found', x + w / 2, y + 12 + ph / 2, SMALL, DIM, 1, { anchor: 'middle' }); }
+        else { b.fillStyle = 'rgba(255,255,255,0.06)'; b.fillRect(x + ix, y + 12, pw, ph); typed(b, 'no picture found', x + w / 2, y + 12 + ph / 2, SMALL, DIM, 1, { anchor: 'middle' }); }
         capRows.forEach((r, i) => typed(b, r, x + w / 2, y + capY + i * capLh, CAPF, TEXT, (age - 0.6 - i * 0.15) / 0.5, { anchor: 'middle' }));
         credRows.forEach((r, i) => typed(b, r, x + w / 2, y + credY + i * 14, `400 10px ${MONO}`, DIM, (age - 0.8) / 0.4, { anchor: 'middle' }));
         named.forEach((q, i) => {
@@ -1306,7 +1348,7 @@
         const u = reduced() ? 1 : ease(clamp(a / 0.5, 0, 1)), full = Math.max(2, (q.value / top) * track), bw = Math.max(2, full * u), col = tone(q.tone);
         if (u < 1) touch(0.1);
         b.fillStyle = col; b.fillRect(x + x0, mid - BH / 2, bw, BH);
-        b.fillStyle = 'rgba(255,255,255,0.45)'; b.fillRect(x + x0, mid - BH / 2, bw, 1.5); b.fillStyle = 'rgba(3,39,34,0.3)'; b.fillRect(x + x0, mid + BH / 2 - 1.5, bw, 1.5);
+        b.fillStyle = 'rgba(255,255,255,0.28)'; b.fillRect(x + x0, mid - BH / 2, bw, 1.5); b.fillStyle = 'rgba(11,13,20,0.32)'; b.fillRect(x + x0, mid + BH / 2 - 1.5, bw, 1.5);
         if (u >= 1) typed(b, vals[i], x + x0 + full + 8, mid + 4, TD1, TEXT, (a - 0.5) / 0.25);
       });
     }, { title: m.title || 'bars' });
@@ -1851,9 +1893,10 @@
     const k = 1.05, btnText = ellipsize(m.label || 'Try it', w - 80, CHIP(k)), realBw = Math.round(textW(btnText, CHIP(k)) + 34);
     let hover = false, down = 0, br = null;
     const c = await card(m, w, h, function (b, l, t, x, y, age) {
-      // a ticket: notches on both sides, a dashed tear line, a big number
-      b.fillStyle = 'rgba(3,14,16,1)'; for (const sx of [x - 1, x + w - 9]) b.fillRect(sx, y + 36 + off, 10, 10);
-      b.fillStyle = DEEP; for (let dx = x + 14; dx < x + w - 14; dx += 8) b.fillRect(dx, y + 41 + off, 4, 1);
+      // a ticket: smooth rounded notches on both sides, subtle hairline divider, a big number
+      b.fillStyle = 'rgba(11,13,20,0.92)';
+      for (const sx of [x, x + w]) { b.beginPath(); b.arc(sx, y + 41 + off, 5, 0, Math.PI * 2); b.fill(); }
+      b.fillStyle = 'rgba(255,255,255,0.10)'; b.fillRect(x + 14, y + 41 + off, w - 28, 1);
       titles.forEach((r, i) => typed(b, r, x + 18, y + 26 + i * 22, TF, TEXT, (age - i * 0.2) / 0.4));
       if (m.n != null) typed(b, String(m.n).padStart(2, '0'), x + w - 18, y + 26, `800 18px ${DOTO}`, MID, 1, { anchor: 'end' });
       wrapped(b, rows, x + 18, y + 64 + off, 17, `400 12px ${MONO}`, DIM, (age - 0.2) / 0.8);
@@ -1950,7 +1993,7 @@
   // ---------------------------------------------------------------- speech: the caption at the bottom
   const cap = document.createElement('div');
   cap.setAttribute('role', 'status'); cap.setAttribute('aria-live', 'polite');
-  Object.assign(cap.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', maxWidth: 'min(720px, 80vw)', padding: '8px 16px', font: `500 13px ${MONO}`, color: TEXT, background: GLASS, border: `1.5px solid ${ACC}`, boxShadow: `0 0 12px ${rgba(ACC, 0.45)}`, borderRadius: '2px', opacity: '0', transition: 'opacity .2s', pointerEvents: 'none', textAlign: 'center', zIndex: '5' });
+  Object.assign(cap.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', maxWidth: 'min(720px, 80vw)', padding: '9px 18px', font: `500 13px ${MONO}`, color: TEXT, background: GLASS, backdropFilter: 'blur(24px) saturate(180%)', webkitBackdropFilter: 'blur(24px) saturate(180%)', border: '1px solid rgba(255,255,255,0.16)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.20), 0 14px 36px rgba(0,0,0,0.48)', borderRadius: '14px', opacity: '0', transition: 'opacity .2s cubic-bezier(0.22, 1, 0.36, 1)', pointerEvents: 'none', textAlign: 'center', zIndex: '5' });
   const mountCap = () => document.body.appendChild(cap);
   if (document.body) mountCap(); else document.addEventListener('DOMContentLoaded', mountCap);
   const caption = { show(text) { cap.style.bottom = `${(R.safe?.bottom ?? 0) + 18}px`; cap.textContent = text; cap.style.opacity = text ? '1' : '0'; }, hide() { cap.style.opacity = '0'; } };
@@ -2134,9 +2177,9 @@
     if (cw < 4) return;
     chrome(b, x, y, cw, ch);
     if (!this.ready) return;
-    b.fillStyle = 'rgba(120,255,226,0.06)'; b.fillRect(x + 2, y + 2, w - 4, 24);
-    b.fillStyle = DEEP; b.fillRect(x + 2, y + 26, w - 4, 1);
-    [0, 1].forEach((k) => { b.fillStyle = k ? DEEP : ACC; b.fillRect(x + 12 + k * 12, y + 11, 5, 5); });
+    b.fillStyle = 'rgba(255,255,255,0.04)'; b.fillRect(x + 2, y + 2, w - 4, 24);
+    b.fillStyle = 'rgba(255,255,255,0.08)'; b.fillRect(x + 2, y + 26, w - 4, 1);
+    [0, 1].forEach((k) => { b.fillStyle = k ? 'rgba(255,255,255,0.22)' : ACC; b.beginPath(); b.arc(x + 14 + k * 12, y + 13, 2.5, 0, Math.PI * 2); b.fill(); });
     typed(b, 'reminders', x + w / 2, y + 17, `500 10px ${MONO}`, DIM, (t - this.opened) / 0.4, { anchor: 'middle' });
     pinIcon(b, x + w - 44, y + 13, this);
     const cx = x + w - 18, cyy = y + 13;
@@ -2146,7 +2189,7 @@
       for (const r of this.rows) {
         const ry = y + r.y;
         if (r.head) {
-          if (r.gap) { b.fillStyle = DEEP; for (let gx = x + 18; gx < x + w - 18; gx += 6) b.fillRect(gx, ry - 5, 3, 1.5); }
+          if (r.gap) { b.fillStyle = 'rgba(255,255,255,0.08)'; b.fillRect(x + 18, ry - 5, w - 36, 1); }
           const hw = typed(b, r.head, x + 18, ry + 19, HEADF, TEXT, (t - this.opened) / 0.3);
           if (r.n) typed(b, String(r.n), x + 18 + hw + 8, ry + 18, SMALL, DIM, (t - this.opened - 0.1) / 0.2);
           continue;

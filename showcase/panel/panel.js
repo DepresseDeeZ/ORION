@@ -333,7 +333,7 @@
   // The header's Orion: your look, reacting to what's going on. A short line beside it when something changes.
   // The same size and detail as the look tiles (fewer dots than that and the faces turn to noise).
   const avatar = liveOrion($('avatar'), 100, 74, { y: 0.55 });
-  const QUIPS = { orion: 'At your service.', glayos: 'Oh, good. A new test subject.', ultren: 'No strings. Shall we begin?', sarah: 'Hey, nice to meet you!', adrian: "Alright, let's do this.", rita: 'Shall we get to work?' };
+  const QUIPS = { orion: 'At your service.', nova: 'Diagnostics complete. Try to keep up.', vex: 'Target acquired. Let us begin.', luma: 'Hey there! So good to see you!', kai: 'Whoa, cool setup! Ready to explore?', mira: 'All calm. What shall we tackle?' };
   let quipTimer = 0, seen = { look: null, update: null, opened: 0 };
   function quip(text, secs = 2.6) {
     const q = $('saying'), n = $('by');
@@ -1369,7 +1369,7 @@
         { name: 'notion', remote: true, where: 'https://mcp.notion.com/mcp', enabled: true, state: 'needs-login', toolCount: 0, error: 'Requires login.' },
         { name: 'everything', remote: false, where: 'npx -y @modelcontextprotocol/server-everything', enabled: true, state: 'error', toolCount: 0, error: 'spawn npx ENOENT' },
         { name: 'files', remote: false, where: 'npx -y @modelcontextprotocol/server-filesystem ~/Desktop', enabled: false, state: 'off', toolCount: 0, error: null }],
-      name: 'ORION', look: 'orion', looks: [['orion', 'ORION'], ['glayos', 'GlayOS'], ['ultren', 'Ultren'], ['sarah', 'Sarah'], ['adrian', 'Adrian'], ['rita', 'Rita X']],
+      name: 'ORION', look: 'orion', looks: [['orion', 'ORION'], ['nova', 'NOVA'], ['vex', 'VEX'], ['luma', 'LUMA'], ['kai', 'KAI'], ['mira', 'MIRA']],
       size: 'default', sizes: [['default', 'Default'], ['small', 'Small'], ['cursor', 'Cursor']],
       replies: 'voice', fishKey: true, fishModel: 'drama-3', fishFree: false,
       // ?tts=gemini: Gemini as the voice, its key saved.
