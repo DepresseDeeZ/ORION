@@ -1010,7 +1010,7 @@ async function agentModel(override) {
 }
 let agentRoute = null;
 // The chat's thinking level (null: off); side calls never think harder than this.
-const CHAT_THINKING = process.env.ORION_THINKING === 'off' ? null : process.env.ORION_THINKING || 'low';
+const CHAT_THINKING = process.env.ORION_THINKING && process.env.ORION_THINKING !== 'off' ? process.env.ORION_THINKING : null;
 // How hard a model thinks: the effort set for its slot (the default, a heavy job, a backup), within what it supports.
 const levelsOf = (provider, model) => { try { return [...getSupportedThinkingLevels(provider, model)]; } catch { return []; } };
 function thinkingFor(slot, provider, model) {
@@ -1675,7 +1675,7 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
     enqueue(r.text, { image: r.image, note: r.note, byVoice: r.byVoice, listenAfter: r.listenAfter, news: r.news });
   }
 }
-const STALL_MS = 120_000;
+const STALL_MS = 35_000;
 const stallMessage = () => `${PROVIDER_LABELS[config.provider] ?? 'The AI'} stopped answering for two minutes, so I gave up on that one. Ask me again?`;
 
 // ---------- asking the user (input bubble in the overlay) ----------
