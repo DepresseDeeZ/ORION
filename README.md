@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/art/jarvis-orb.gif" width="180" alt="JARVIS, a glowing orb of light that ripples as it speaks">
+<img src="docs/art/orion-orb.gif" width="180" alt="ORION, a glowing orb of light that ripples as it speaks">
 
-<h1>Jarvis</h1>
+<h1>Orion</h1>
 
-<p><strong>Talk to your computer like Jarvis.</strong></p>
+<p><strong>Talk to your computer like Orion.</strong></p>
 
 <p>It sees your screen, points, draws, clicks and calls tools, all grounded in your second brain.</p>
 
@@ -27,20 +27,20 @@
 macOS and Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/EricTechPro/jarvis/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/DepresseDeeZ/ORION/main/get.sh | bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/EricTechPro/jarvis/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
+curl.exe -fsSL https://raw.githubusercontent.com/DepresseDeeZ/ORION/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
 Build from source instead:
 
 ```bash
-git clone https://github.com/EricTechPro/jarvis.git
-cd jarvis/showcase/tauri
+git clone https://github.com/DepresseDeeZ/ORION.git
+cd orion/showcase/tauri
 (cd sidecar && npm ci && npm test)
 ./build.sh
 ```
@@ -53,12 +53,12 @@ cd jarvis/showcase/tauri
 # how-it-works.md
 
 1. Hold ⌃ + ⌥ and talk
-2. Jarvis reads your notes
+2. Orion reads your notes
 3. It answers out loud
 4. It points, draws or clicks
 ```
 
-<p align="center"><img src="docs/art/jarvis-shows-you-how.gif" width="49%" alt="Jarvis rings the button to click"> <img src="docs/art/jarvis-explains.gif" width="49%" alt="Jarvis sketches an answer on screen"></p>
+<p align="center"><img src="docs/art/orion-shows-you-how.gif" width="49%" alt="Orion rings the button to click"> <img src="docs/art/orion-explains.gif" width="49%" alt="Orion sketches an answer on screen"></p>
 
 ## Second brain
 
@@ -129,7 +129,7 @@ Risky things start off. Defaults:
 
 ## Settings
 
-- Starters to copy into `~/Jarvis/Data/settings.json` (keys stay in the keychain): [Classic](docs/settings.classic.example.json), [Live](docs/settings.live.example.json)
+- Starters to copy into `~/Orion/Data/settings.json` (keys stay in the keychain): [Classic](docs/settings.classic.example.json), [Live](docs/settings.live.example.json)
 
 ---
 
@@ -141,6 +141,6 @@ Risky things start off. Defaults:
 - License: [AGPL-3.0](LICENSE). Share source if you ship changes
 - Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/EricTechPro/jarvis/issues)</sub>
+<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/DepresseDeeZ/ORION/issues)</sub>
 
 <p align="center"><sub>Made by Eric Tech</sub></p>

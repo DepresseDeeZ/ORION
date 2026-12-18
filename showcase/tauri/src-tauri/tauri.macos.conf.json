@@ -1,9 +1,9 @@
 {
   "bundle": {
     "externalBin": [
-      "binaries/jarvis-voice",
-      "binaries/jarvis-hands",
-      "binaries/jarvis-node"
+      "binaries/orion-voice",
+      "binaries/orion-hands",
+      "binaries/orion-node"
     ],
     "macOS": {
       "dmg": {
@@ -22,7 +22,7 @@
         }
       },
       "hardenedRuntime": true,
-      "entitlements": "Jarvis.entitlements"
+      "entitlements": "Orion.entitlements"
     }
   }
 }
