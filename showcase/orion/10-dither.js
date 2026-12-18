@@ -501,15 +501,7 @@
         }
         const k = { put: jput, L, th };
         if (form === 'cursor') J.cursor(k, Math.round(bx / P), Math.round(by / P), Math.round(bx / P) - AX, Math.round(by / P) - AY, jst);
-        else {
-          // A faint projector glow on the floor under the hologram.
-          const fy = (by + R * 1.3) / P, fw = (R * 0.75) / P;
-          for (let y = -1; y <= 1; y++) for (let x = -Math.ceil(fw); x <= Math.ceil(fw); x++) {
-            const u = 1 - Math.hypot(x / fw, y / 1.4);
-            if (u > 0 && u * 0.9 > th(Math.round(bx / P) + x, Math.round(fy) + y)) jput(bx / P + x, fy + y, u > 0.5 ? 2 : 1);
-          }
-          J.body(k, bx / P, by / P, R / P, jst);
-        }
+        else J.body(k, bx / P, by / P, R / P, jst);
         jflush();
       };
 
@@ -888,8 +880,12 @@
           const [cx0, cy0, cx1, cy1] = rect;
           const sx = cx0 * K, sy = cy0 * K, sw = (cx1 - cx0) * K, sh = (cy1 - cy0) * K;
           const X = cx0 * P, Y = cy0 * P, DW = (cx1 - cx0) * P, DH = (cy1 - cy0) * P;
-          octx.putImageData(img, 0, 0, sx, sy, sw, sh);
-          ctx.imageSmoothingEnabled = false;
+          const crt = crtXform(), mx = morphXform();
+          const vectorOrion = look === 'orion' && !crt && !!Orion.orion?.drawVector;
+          if (!vectorOrion) {
+            octx.putImageData(img, 0, 0, sx, sy, sw, sh);
+            ctx.imageSmoothingEnabled = false;
+          }
           // Following the cursor: the whole LED layer (and the text drawn over it) slides by the part of a cell
           // the body is past its grid cell, so it glides with the cursor instead of hopping a cell at a time.
           const glide = !!m.drive && (pres.state === 'shown' || pres.state === 'in');
@@ -897,33 +893,36 @@
           // Snapped to whole screen pixels: a part-pixel shift resamples the dots unevenly, so they'd shimmer.
           const dpr = env.dpr || 1;
           if (glide) ctx.translate(Math.round((bx - Math.round(bx / P) * P) * dpr) / dpr, Math.round((by - Math.round(by / P) * P) * dpr) / dpr);
-          const crt = crtXform(), mx = morphXform();
-          if (crt) {
-            ctx.save();
-            ctx.translate(bx, by); ctx.scale(Math.max(crt.sx, 0.0001), crt.sy); ctx.translate(-bx, -by);
-          } else if (mx) {
-            ctx.save();
-            ctx.translate(bx, by - mx.lift); ctx.rotate(mx.rot); ctx.scale(Math.max(mx.sx, 0.0001), Math.max(mx.sy, 0.0001)); ctx.translate(-bx, -by);
+          if (vectorOrion) {
+            Orion.orion.drawVector(ctx, bx, by, R, jst, { ...env, form, hx: bx - AX * P, hy: by - AY * P, mx });
+          } else {
+            if (crt) {
+              ctx.save();
+              ctx.translate(bx, by); ctx.scale(Math.max(crt.sx, 0.0001), crt.sy); ctx.translate(-bx, -by);
+            } else if (mx) {
+              ctx.save();
+              ctx.translate(bx, by - mx.lift); ctx.rotate(mx.rot); ctx.scale(Math.max(mx.sx, 0.0001), Math.max(mx.sy, 0.0001)); ctx.translate(-bx, -by);
+            }
+            if (!crt || crt.sx > 0.01) ctx.drawImage(off, sx, sy, sw, sh, X, Y, DW, DH);
+            if (crt && crt.flash > 0.01 && crt.sx > 0.01) {
+              // over-exposed tube warming up / cooling down
+              ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = crt.flash * 0.85;
+              ctx.drawImage(off, sx, sy, sw, sh, X, Y, DW, DH); ctx.restore();
+            }
+            if (bloom && (!crt || crt.sx > 0.01)) {
+              const bw = (cx1 - cx0) / 4, bh = (cy1 - cy0) / 4;
+              bctx.clearRect(0, 0, Math.ceil(bw) + 1, Math.ceil(bh) + 1);
+              bctx.imageSmoothingEnabled = true;
+              bctx.drawImage(off, sx, sy, sw, sh, 0, 0, bw, bh);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.globalAlpha = o.glow;
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(bloom, 0, 0, bw, bh, X, Y, DW, DH);
+              ctx.restore();
+            }
+            if (mx) ctx.restore();
           }
-          if (!crt || crt.sx > 0.01) ctx.drawImage(off, sx, sy, sw, sh, X, Y, DW, DH);
-          if (crt && crt.flash > 0.01 && crt.sx > 0.01) {
-            // over-exposed tube warming up / cooling down
-            ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = crt.flash * 0.85;
-            ctx.drawImage(off, sx, sy, sw, sh, X, Y, DW, DH); ctx.restore();
-          }
-          if (bloom && (!crt || crt.sx > 0.01)) {
-            const bw = (cx1 - cx0) / 4, bh = (cy1 - cy0) / 4;
-            bctx.clearRect(0, 0, Math.ceil(bw) + 1, Math.ceil(bh) + 1);
-            bctx.imageSmoothingEnabled = true;
-            bctx.drawImage(off, sx, sy, sw, sh, 0, 0, bw, bh);
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = o.glow;
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(bloom, 0, 0, bw, bh, X, Y, DW, DH);
-            ctx.restore();
-          }
-          if (mx) ctx.restore();
           if (crt) {
             ctx.restore();
             const hot = `rgb(${PAL[L].join(',')})`, glow = `rgb(${PAL[L - 1].join(',')})`;

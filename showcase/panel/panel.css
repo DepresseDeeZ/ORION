@@ -1,67 +1,44 @@
-/* The panel that opens from the menu bar or tray icon. Built on the setup guide's stylesheet (fonts, colours,
-   pixel frames, buttons, switches, fields), so it's the same LED-panel world; this file only lays it out.
-   One accent fill per view: the header's update button when there is one, otherwise Ask. */
+/* The panel that opens from the menu bar or tray icon. Constellation design system: Void/Graphite surfaces,
+   1px hairlines, Starlight/Mist/Rigel/Betelgeuse palette, Geist Sans + Geist Mono, calm cubic-bezier transitions. */
 :root {
   --gut: 16px;      /* the one inline gutter: header, pages and note */
   --step: 10px;     /* gap inside a group */
   --group: 22px;    /* gap between groups */
-  /* Type scale, four steps: the title, section heads, everything you read (descriptions, rows, empty
-     states), and the small print (dates, hints, timestamps, labels, buttons). */
-  --t-head: 13px; --t-body: 12px; --t-small: 11px;
-  /* Motion: the CRT switch-on when it opens, and the switch-off when it closes (main.rs waits --shut). */
-  --open: 240ms; --shut: 150ms;
+  --t-head: 13px; --t-body: 12.5px; --t-small: 11px;
+  --open: 220ms; --shut: 160ms;
 }
-/* The window is transparent and so is the page; the frame is its own box (a body background would be
-   painted across the whole window), so the panel can switch on and off as its own shape. */
 html, body { height: 100%; background: transparent; }
 .frame {
   height: 100%; display: flex; flex-direction: column; overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(80, 210, 190, 0.07) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
-    var(--bg);
+  background: var(--bg);
   color: var(--ink);
-  border: 1px solid var(--line-hi);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   transform-origin: 50% 0;
 }
-/* Above the icon (a taskbar at the bottom): it opens from its bottom edge. */
 .frame.from-bottom { transform-origin: 50% 100%; }
 
-/* Opening: a bright line at the icon's edge that opens out into the panel, like a CRT switching on. */
-.frame.opening { animation: crt-on var(--open) steps(8, end) both; }
-@keyframes crt-on {
-  0% { transform: scaleY(0.012); filter: brightness(2.6); opacity: 0.4; }
-  40% { transform: scaleY(1.01); filter: brightness(1.5); opacity: 1; }
-  100% { transform: none; filter: none; opacity: 1; }
+/* Smooth Constellation entrance/exit (no CRT flicker or bounce). */
+.frame.opening { animation: panel-in var(--open) cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes panel-in {
+  0% { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  100% { opacity: 1; transform: none; }
 }
-/* Closing: it folds back into the line and goes dark. */
-.frame.shutting { animation: crt-off var(--shut) steps(5, end) both; pointer-events: none; }
-@keyframes crt-off {
-  0% { transform: none; filter: none; opacity: 1; }
-  60% { transform: scaleY(0.012); filter: brightness(2.6); opacity: 1; }
-  100% { transform: scaleY(0.012) scaleX(0); opacity: 0; }
+.frame.shutting { animation: panel-out var(--shut) cubic-bezier(.2, .8, .2, 1) both; pointer-events: none; }
+@keyframes panel-out {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-3px) scale(0.985); }
 }
 .frame.shut { opacity: 0; }
 
-/* Rows dissolve in through an LED dither, one after another from top to bottom, and nothing slides: a
-   quarter of the dots, then half (a checkerboard), then three quarters, then the whole row. --i: the row's
-   place, set by panel.js (capped, so a long list doesn't wait). */
-:root {
-  --d1: conic-gradient(#000 0 25%, transparent 0);
-  --d2: conic-gradient(#000 0 25%, transparent 0 50%, #000 0 75%, transparent 0);
-  --d3: conic-gradient(transparent 0 25%, #000 0);
+.pane.enter > *, .pane.enter .list > li { animation: row-in 200ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 20ms); }
+@keyframes row-in {
+  0% { opacity: 0; transform: translateY(3px); }
+  100% { opacity: 1; transform: none; }
 }
-.pane.enter > *, .pane.enter .list > li { animation: dissolve-in 200ms step-end both; animation-delay: calc(var(--i, 0) * 26ms); }
-@keyframes dissolve-in {
-  0% { opacity: 0; }
-  25% { opacity: 1; -webkit-mask: var(--d1) 0 0 / 2px 2px; mask: var(--d1) 0 0 / 2px 2px; }
-  50% { opacity: 1; -webkit-mask: var(--d2) 0 0 / 2px 2px; mask: var(--d2) 0 0 / 2px 2px; }
-  75% { opacity: 1; -webkit-mask: var(--d3) 0 0 / 2px 2px; mask: var(--d3) 0 0 / 2px 2px; }
-  100% { opacity: 1; -webkit-mask: none; mask: none; }
-}
-/* A row being taken away (removed, forgotten, done, dropped) dissolves out the same way, then the list closes up. */
-.list > li.leaving { animation: dissolve-out 200ms step-end both; pointer-events: none; }
+.list > li.leaving { animation: row-out 160ms cubic-bezier(.2, .8, .2, 1) both; pointer-events: none; }
 .list > li.gone { display: none; }
-@keyframes dissolve-out {
+@keyframes row-out {
   0% { -webkit-mask: var(--d3) 0 0 / 2px 2px; mask: var(--d3) 0 0 / 2px 2px; }
   33% { -webkit-mask: var(--d2) 0 0 / 2px 2px; mask: var(--d2) 0 0 / 2px 2px; }
   67% { -webkit-mask: var(--d1) 0 0 / 2px 2px; mask: var(--d1) 0 0 / 2px 2px; }

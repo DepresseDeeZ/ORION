@@ -7,12 +7,12 @@
   const R = window.Orion;
   if (!R || typeof document === 'undefined') return;
 
-  // ---------------------------------------------------------------- look
-  const P = 4, MONO = '"Martian Mono", "Orion Arabic", ui-monospace, monospace', DOTO = '"Doto", "Martian Mono", "Orion Arabic", ui-monospace, monospace';
-  const ACC = '#78ffe2', HOT = '#e6fffa', MID = '#28c4b8', DEEP = '#0e5c60', EDGE = 'rgba(3,39,34,0.6)';
-  const GLASS = 'rgba(6,22,24,0.94)', TEXT = '#dcfff6', DIM = '#8ab8b0', INKDARK = '#032722';
-  const TONES = { accent: ACC, teal: '#78ffe2', amber: '#ffcf5c', coral: '#ff8a7a', lilac: '#b9a4ff', sky: '#7cc8ff', lime: '#b6f36b', red: '#ff6b6b', white: '#e8fffa' };
-  const LED = ['#051214', '#0e5c60', '#28c4b8', '#78ffe2', '#e6fffa'];
+  // ---------------------------------------------------------------- look (Constellation)
+  const P = 4, MONO = '"Geist Mono", "Orion Arabic", ui-monospace, monospace', DOTO = '"Geist Sans", "Geist Mono", "Orion Arabic", ui-sans-serif, sans-serif';
+  const ACC = '#9DB8FF', HOT = '#EDEFF5', MID = '#6E85BF', DEEP = '#12141A', EDGE = 'rgba(7,8,11,0.75)';
+  const GLASS = 'rgba(18,20,26,0.94)', TEXT = '#EDEFF5', DIM = '#8A90A0', INKDARK = '#07080B';
+  const TONES = { accent: ACC, teal: '#9DB8FF', amber: '#EDEFF5', coral: '#FF8A5C', lilac: '#9DB8FF', sky: '#9DB8FF', lime: '#EDEFF5', red: '#FF8A5C', white: '#EDEFF5' };
+  const LED = ['#07080B', '#12141A', '#8A90A0', '#9DB8FF', '#EDEFF5'];
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const tone = (t) => TONES[t] || ACC;
   const now = () => performance.now() / 1000;
@@ -224,16 +224,15 @@
   function pen(base, lit, m, pts, p, color, o = {}) {
     if (p <= 0 || !pts || pts.length < 2) return;
     if (p < 1) touch(0.1);
-    const key = o.key || 'o', w = o.w || 3.6;
-    const ol = (m.__ol ??= {})[key]?.src === pts ? m.__ol[key] : (m.__ol[key] = { src: pts, ...outline(pts, w) });
     const k = Math.max(1, Math.round((pts.length - 1) * clamp(p, 0, 1)));
-    const body = new Path2D(); body.moveTo(ol.Lf[0][0], ol.Lf[0][1]);
-    for (let i = 1; i <= k; i++) body.lineTo(ol.Lf[i][0], ol.Lf[i][1]);
-    for (let i = k; i >= 0; i--) body.lineTo(ol.Rt[i][0], ol.Rt[i][1]);
-    body.closePath();
+    const w = Math.min(2.2, Math.max(1.4, (o.w || 3) * 0.45));
     const c = colorOf(m, color);
-    base.save(); base.lineJoin = 'round'; base.lineWidth = 2.5; base.strokeStyle = EDGE; base.stroke(body); base.beginPath(); base.arc(pts[k][0], pts[k][1], ol.hw[k] + 1.2, 0, Math.PI * 2); base.fillStyle = EDGE; base.fill(); base.restore();
-    lit.save(); lit.fillStyle = c; lit.fill(body); lit.beginPath(); lit.arc(pts[k][0], pts[k][1], ol.hw[k], 0, Math.PI * 2); lit.arc(pts[0][0], pts[0][1], ol.hw[0], 0, Math.PI * 2); lit.fill(); lit.restore();
+    const stroke = new Path2D();
+    stroke.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i <= k; i++) stroke.lineTo(pts[i][0], pts[i][1]);
+    base.save(); base.lineCap = 'round'; base.lineJoin = 'round'; base.lineWidth = w + 2; base.strokeStyle = EDGE; base.stroke(stroke); base.restore();
+    lit.save(); lit.lineCap = 'round'; lit.lineJoin = 'round'; lit.lineWidth = w; lit.strokeStyle = c;
+    lit.shadowColor = c; lit.shadowBlur = 6; lit.stroke(stroke); lit.restore();
   }
   // Our chrome for cards and chips: stepped corners, dark glass, an accent edge, a glint along the top.
   function chrome(c, x, y, w, h, o = {}) {

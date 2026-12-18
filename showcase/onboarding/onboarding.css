@@ -1,18 +1,16 @@
-/* Setup guide. Same LED-panel world as the Sidekick and the installer: Doto (dot matrix) for headings
-   and the Sidekick's voice, Martian Mono for everything else, and every tile, button, key and field
-   drawn as a pixel frame with stepped corners. Fonts are SIL OFL 1.1; licences sit in fonts/. */
+/* ORION Constellation design system. Fonts are SIL OFL 1.1; licences sit in fonts/. */
 @font-face {
-  font-family: "Doto";
-  src: url("fonts/doto.woff2") format("woff2");
+  font-family: "Geist Sans";
+  src: url("fonts/geist-sans.woff2") format("woff2");
   font-weight: 100 900;
-  font-display: block;
+  font-display: swap;
 }
 @font-face {
   font-family: "Orion Arabic";
   src: url("fonts/readex-pro-arabic.woff2") format("woff2");
   font-weight: 160 700;
   font-display: swap;
-  /* Arabic letters only: the Latin side of every stack stays Martian Mono, spaces and all. */
+  /* Arabic letters only: the Latin side of every stack stays Geist Mono, spaces and all. */
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+204F;
 }
 @font-face {
@@ -25,42 +23,37 @@
   unicode-range: U+0020-0021, U+0028-0029, U+002C-002E, U+003A-003B, U+003F, U+00A0, U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+204F;
 }
 @font-face {
-  font-family: "Martian Mono";
-  src: url("fonts/martian-mono.woff2") format("woff2");
-  font-weight: 100 800;
-  font-stretch: 75% 112.5%;
-  font-display: block;
+  font-family: "Geist Mono";
+  src: url("fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
 }
 
 :root {
-  --bg: #051214;
-  --panel: #071a1c;
-  --ink: #e8fffa;
-  --ink-2: #b4d8d1;
-  --ink-3: #8ab8b0;
-  --accent: #78ffe2;
-  --accent-hi: #a8ffed;
-  --accent-lo: #5ce6c9;
-  --accent-ink: #032722;
-  --line: #1d4a48;
-  --line-hi: #2f7c74;
-  --line-hot: #4fbfa9;
-  --danger: #ffb4a8;
+  --bg: #07080B;
+  --panel: #12141A;
+  --ink: #EDEFF5;
+  --ink-2: #B6BCCB;
+  --ink-3: #8A90A0;
+  --accent: #9DB8FF;
+  --accent-hi: #C2D3FF;
+  --accent-lo: #7D9DF2;
+  --accent-ink: #07080B;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-hi: rgba(255, 255, 255, 0.16);
+  --line-hot: #9DB8FF;
+  --danger: #FF8A5C;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --display: "Doto", ui-monospace, monospace;
-  --mono: "Martian Mono", "Orion Arabic", ui-monospace, "SF Mono", Menlo, monospace;
+  --display: "Geist Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", "Orion Arabic", ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  background:
-    radial-gradient(520px 420px at 150px 330px, rgba(40, 170, 150, 0.16), transparent 70%),
-    radial-gradient(circle at 50% 50%, rgba(80, 210, 190, 0.09) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
-    var(--bg);
+  background: var(--bg);
   color: var(--ink);
-  font: 400 12px/1.55 var(--mono);
-  font-stretch: 87.5%;
+  font: 400 12.5px/1.55 var(--display);
   overflow: hidden;
   user-select: none;
   -webkit-font-smoothing: antialiased;

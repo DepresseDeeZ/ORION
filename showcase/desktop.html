@@ -5,8 +5,8 @@
 <title>Orion on the desktop</title>
 <style>
   /* Bubble and research-card text (the setup guide's body font). */
-  @font-face { font-family: "Martian Mono"; src: url("onboarding/fonts/martian-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
-  /* Arabic (Readex Pro): the letters of an Arabic reply, which Martian Mono has none of. */
+  @font-face { font-family: "Geist Mono"; src: url("onboarding/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  /* Arabic (Readex Pro): the letters of an Arabic reply, which Geist Mono has none of. */
   @font-face {
     font-family: "Orion Arabic";
     src: url("onboarding/fonts/readex-pro-arabic.woff2") format("woff2");
@@ -25,7 +25,7 @@
     unicode-range: U+0020-0021, U+0028-0029, U+002C-002E, U+003A-003B, U+003F, U+00A0, U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+204F;
   }
 /* Headings on drawn cards and tickets. */
-  @font-face { font-family: "Doto"; src: url("onboarding/fonts/doto.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Geist Sans"; src: url("onboarding/fonts/geist-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
   /* Sized and moved by core.js to cover just what's drawn. */
   canvas { position: fixed; left: 0; top: 0; display: block; cursor: grab; touch-action: none; transform-origin: 0 0; will-change: transform;
@@ -51,13 +51,13 @@
 <script src="orion/people.js"></script>
 <script src="orion/10-dither.js"></script>
 <script src="orion/12-sidekick.js"></script>
-<script>Orion.bootDesktop(document.getElementById("stage")); document.fonts.load('500 13px "Martian Mono"'); document.fonts.load('500 13px "Orion Arabic"', 'م'); document.fonts.load('500 13px "Orion Arabic RTL"', 'م ');</script>
+<script>Orion.bootDesktop(document.getElementById("stage")); document.fonts.load('500 13px "Geist Mono"'); document.fonts.load('500 13px "Orion Arabic"', 'م'); document.fonts.load('500 13px "Orion Arabic RTL"', 'م ');</script>
 <script src="orion/ink3d.js"></script>
 <script src="orion/world.js"></script>
 <script src="orion/ink.js"></script>
 <script src="orion/sidebar.js"></script>
 <script src="orion/pen.js"></script>
-<script>document.fonts.load('800 16px "Doto"');</script>
+<script>document.fonts.load('700 16px "Geist Sans"');</script>
 <script src="orion/ask-bar.js"></script>
 <script src="orion/notch.js"></script>
 <script src="orion/host.js"></script>

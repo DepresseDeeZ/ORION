@@ -4,9 +4,9 @@
   const R = window.Orion;
   if (!R || typeof document === 'undefined') return;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ACC = '#78ffe2', HOT = '#e6fffa', MID = '#28c4b8', DEEP = '#0e5c60', EDGE = 'rgba(3,39,34,0.6)';
-  const GLASS = 'rgba(6,22,24,0.94)', TEXT = '#dcfff6', DIM = '#8ab8b0', CORAL = '#ff8a7a', NOTE = '#e9a196';
-  const MONO = '"Martian Mono", "Orion Arabic", ui-monospace, monospace';
+  const ACC = '#9DB8FF', HOT = '#EDEFF5', MID = '#6E85BF', DEEP = '#12141A', EDGE = 'rgba(255,255,255,0.08)';
+  const GLASS = 'rgba(18,20,26,0.94)', TEXT = '#EDEFF5', DIM = '#8A90A0', CORAL = '#FF8A5C', NOTE = '#FF8A5C';
+  const MONO = '"Geist Mono", "Orion Arabic", ui-monospace, monospace';
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
 

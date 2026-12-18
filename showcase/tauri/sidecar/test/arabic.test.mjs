@@ -19,14 +19,14 @@ for (const [file, url] of [['desktop.html', 'onboarding/fonts/readex-pro-arabic.
   assert.ok(!/U\+0020/.test(letters), `${file}: the letters face leaves the space to Martian Mono`);
   assert.ok(/U\+0020/.test(rtl) && /U\+0600-06FF/.test(rtl), `${file}: the right-to-left face also takes the space`);
 }
-assert.match(read('onboarding/onboarding.css'), /--mono:\s*"Martian Mono",\s*"Orion Arabic"/, 'the panel stack has the Arabic letters after Martian Mono');
+assert.match(read('onboarding/onboarding.css'), /--mono:\s*"Geist Mono",\s*"Orion Arabic"/, 'the panel stack has the Arabic letters after Geist Mono');
 
 // Where the overlay draws or lays out text, Arabic gets the font: canvas stacks and the card / capsule / ask bar rules.
 const js = (f) => read(`orion/${f}`);
 for (const f of ['glass.js', 'ink.js', 'agent.js', 'agent-panel.js', 'agent-home.js', 'ask-bar.js', 'notch.js']) {
-  assert.match(js(f), /"Martian Mono", "Orion Arabic"/, `${f}: Arabic letters after Martian Mono`);
+  assert.match(js(f), /"Geist Mono", "Orion Arabic"/, `${f}: Arabic letters after Geist Mono`);
 }
-assert.match(js('core.js'), /R\.rtlFont = \(s, font\) => \(R\.rtl\(s\) \? String\(font\)\.replace\('"Martian Mono"', '"Orion Arabic RTL", "Martian Mono"'\)/, 'right-to-left canvas text puts the Arabic face first');
+assert.match(js('core.js'), /R\.rtlFont = \(s, font\) => \(R\.rtl\(s\) \? String\(font\)\.replace\('"Geist Mono"', '"Orion Arabic RTL", "Geist Mono"'\)/, 'right-to-left canvas text puts the Arabic face first');
 assert.match(js('agent.js'), /const rf = R\.rtlFont\(line\.s, fontFor\(0\)\)/, 'the bubble draws Arabic lines with it');
 assert.match(js('agent-panel.js'), /\.rp-body :dir\(rtl\) \{ font-family: "Orion Arabic RTL"/, 'the card too, per paragraph');
 assert.match(js('notch.js'), /\.nc-line:dir\(rtl\) \{ font-family: "Orion Arabic RTL"/, 'and the capsule, per line');

@@ -6,6 +6,6 @@
 - [x] Step 2: Rebrand Jarvis -> Orion + disable upstream updater + green sidecar tests
 - [x] Step 3: Always-on / single-activate voice session ("Hey Orion", exit phrases, tap toggle)
 - [x] Step 4: Gemini + Claude dual-brain routing
-- [/] Step 5: Constellation UI & WebAudio SFX
-- [ ] Step 6: Nano Banana & Kling 4.5 asset plan (awaiting user approval before paid calls)
+- [x] Step 5: Constellation UI & WebAudio SFX
+- [/] Step 6: Nano Banana & Kling 4.5 asset plan (awaiting user approval before paid calls)
 - [ ] Step 7: Dev build, smoke test, README, push to `DepresseDeeZ/ORION` (private)
