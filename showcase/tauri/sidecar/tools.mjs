@@ -1227,8 +1227,9 @@ A drawing stays until the user clears it or the window changes; your next drawin
         for (const k of list) {
           const r = await installSkill(k);
           done.push(`${r.slug}${k.files.length ? ` (with ${k.files.length} file${k.files.length === 1 ? '' : 's'})` : ''}${k.skipped ? `, leaving out ${k.skipped} (images, binaries or too big)` : ''}`);
+          skills.changed?.({ ...r, steps: k.steps, source: /^https?:\/\/github\.com/i.test(k.from || '') ? 'github' : 'installed' });
         }
-        skills.changed?.(null);
+        if (!list.length) skills.changed?.(null);
         return `Installed ${done.join('; ')}. ${list.length === 1 ? 'It shows' : 'They show'} on the Abilities page's Skills tab; use_skill reads ${list.length === 1 ? 'it' : 'one'} when a request fits.`;
       },
     }, {

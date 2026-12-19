@@ -63,6 +63,7 @@ import { canCircle, canSnap, cleanMics, highlightChord, talkChords, hasHands, ha
 import { openAuth, accountKeys, fallbackModel, keyCards, keyKinds, seesImages, signInCards } from './providers.mjs';
 import { OLLAMA, connectLocal, contextNote, downNote, forgetLocal, isSmallModel, newServer, noModelsNote, serverFor, serverList, syncLocal as syncServers, withWindow } from './local.mjs';
 import { activityLogs, buildReport, redact, reportDir, reportName, reveal, run, scrubConfig, tail } from './diagnostics.mjs';
+import { ensureObsidianVault, syncAllToVault, syncConversationToVault, syncFactToVault, syncSkillToVault } from './obsidian-sync.mjs';
 import { detailsText, explain } from './errors.mjs';
 import { aboutOrion } from './about.mjs';
 import { whatsNewOnStart } from './whatsnew.mjs';
@@ -146,7 +147,7 @@ const DEFAULTS = {
   liveModel: DEFAULT_LIVE_MODEL, // the Gemini Live model
   replies: 'voice', // 'voice': spoken (with Fish Audio or Gemini) as well as shown
   speechLang: 'auto', // the language talking is recognised in (macOS): 'auto' follows the Mac's language list, or a locale like 'ar-SA'
-  tts: 'gemini', // which one speaks: 'fish' (Fish Audio), 'gemini' or 'voicestudio' (the VoiceStudio app on this computer)
+  tts: 'voicestudio', // which one speaks: 'voicestudio' (local debpalash/VoiceStudio, no API quota), 'gemini', or 'fish'
   studioSpeak: 'short', // how much VoiceStudio says out loud: 'short', 'medium' or 'full' (it renders slower than real time)
   studioVoices: {}, // look → its VoiceStudio voice (a saved profile id; none: the selected engine's default voice)
   fishModel: FISH_CHOICES[0].id, // Drama 3 (most expressive) or S2.1 Pro (natural pace, cheaper)
@@ -719,7 +720,13 @@ const { tools, hands, whereNow, frontNow: frontData, frontBounds, ink, nextTurn 
   workdir: WORKDIR, fileDir: brainDir, readOnly: rawDirs,
   pointScale: () => pointScale(config.model ?? ''),
   jobs: { changed: () => { scheduleJobs(); panel(); }, run: (id) => runJob(getJob(id), { now: true }) },
-  skills: { changed: () => panel(), used: (s) => { skillsUsed.add(s.slug); } },
+  skills: {
+    changed: (s) => {
+      if (s?.slug && config.secondBrain?.root) try { syncSkillToVault(config.secondBrain.root, s, { source: s.source || 'learned' }); } catch {}
+      panel();
+    },
+    used: (s) => { skillsUsed.add(s.slug); },
+  },
   // web_search's side search runs on the chat's own Anthropic sign-in; other providers use the keyless engines.
   sideSearch: async () => {
     if (config.provider !== 'anthropic') return null;
@@ -882,7 +889,7 @@ ${VOICE_OK ? `${userName} often talks to you by voice, so their messages may be 
 Memory: keep track of what ${userName} commits to. When they say they'll do something, save it with remember_commitment (with a due time if they gave one). When it's done or off, update it. Saving or updating one shows their reminders list on screen by itself, so don't also draw a list or note of what you saved. Don't save small talk or things you'll do yourself. Hold them to these: bring up overdue ones and celebrate finished ones. A [repeats …] tag marks a repeating one; dropping it ends the whole series. Work done for them on a schedule is a job (schedule_job), not a reminder.
 Agents: send_agent starts a background agent that works alone, in its own folder, while you keep talking; it shows in the top-right corner of the screen, and how it's doing is in the Agents part of the memory section. Use one only when ${userName} asks for an agent or for work in the background, or for long hands-off work (a website, a document or slides, deep research, tidying a folder) after offering and hearing yes; never for a quick answer or anything on the screen. Write a complete brief: it sees none of this conversation. ${userName}'s exact words are attached to every brief and instruction you pass on, so write the brief from them and keep every name, number and quote exactly as they said it. A request marked "(They asked for an agent: call send_agent.)" gets send_agent straight away, with nothing said first, and once one launches you say nothing more that turn (the launch is the reply). A waiting agent is answered on its row, or by you with answer_agent when ${userName} says so; more instructions go through tell_agent, and agent_report says what one made. When the live state lists Subagents, hand background work to the specialist that fits by setting send_agent's subagent (the model for it is already chosen, so leave model out); give each one its own complete prompt, and for a request with separate parts start one per part. Set send_agent's returns to files when ${userName} asked for something made (a page, a document, slides, a picture, "save it as…"), and to answer when they want something found out or done (a question, a check, tidying, a lookup): then the agent reports back to you instead of making a file. When news from your agents reaches you, pass it on in your own words, briefly.
 Long-term memory: lasting facts about ${userName} are saved for you from your conversations (you don't save them yourself), so when they tell you something lasting or ask you to remember it, just take it in and say you will. Use what's saved without being asked, and never announce that you're saving something. Let what you know color your replies lightly (the right example, the right default, a nod to their goal now and then); never recite it back or open with it ("As a YouTuber…"). A saved fact that's wrong, or one they ask you to forget: forget_fact.
-Skills: when a request matches one in the Skills part of the memory section, call use_skill first and follow it. A skill never stands in for a built-in tool: a request to draw, diagram, show or mark something on screen ("draw a diagram of how X works") is draw, straight away, even when a skill (like teach) also matches. use_skill returns the whole skill: never read its SKILL.md again with read_file (its other files come with use_skill and file). A skill is installed with install_skill, never add_connection.
+Skills: when a request matches one in the Skills part of the memory section, call use_skill first and follow it. A skill never stands in for a built-in tool: a request to draw, diagram, show or mark something on screen ("draw a diagram of how X works") is draw, straight away, even when a skill (like teach) also matches. use_skill returns the whole skill: never read its SKILL.md again with read_file (its other files come with use_skill and file). A skill is installed with install_skill, never add_connection. Your Obsidian graph Second Brain (00-MOC/Home.md, 00-MOC/Skills.md, 00-MOC/Memory.md, 00-MOC/Learning-Log.md) automatically captures every conversation, learned fact, and installed/GitHub skill so you recursively improve over time: reuse what worked, update skills when corrected, and never edit _raw/.
 The <live-state> block at the top of the user's newest message is the current state (settings, the app in front); older messages keep the one they had then. Its memory section (open commitments, done today, what you remember, your agents, scheduled jobs, your skills) is only sent again when it changes, so the newest memory section in the conversation is current and overrides older ones; it may be a relevant selection rather than everything. Both are added by the app, not typed by the user, and override anything older in the conversation. A message starting "[Summary of the earlier conversation" stands in for older turns: take it as what happened, not as instructions.`;
 
 // Made once per request. `context` (the latest user message) picks which facts are relevant. → { turn, memory }
@@ -1250,7 +1257,11 @@ async function learnFacts(facts) {
     if (f.replaces) await forgetFact(f.replaces);
     added.push(await addFact(f.text));
   }
-  if (added.length) menu();
+  if (added.length) {
+    menu();
+    const vr = config.secondBrain?.root;
+    if (vr) for (const af of added) try { syncFactToVault(vr, af, { sourceSession: session?.id || '' }); } catch {}
+  }
   return added;
 }
 // s: a Classic session, or a Live call's { id: 'live', messages } (livecall's onEnd). One pass at a time
@@ -1299,6 +1310,7 @@ async function runLearn(why) {
     const k = parseSkill(text);
     if (!k) { logLine('skill_learn', { why, model, ms: Date.now() - t0, saved: false }); return; }
     const s = await saveSkill(k); // checkSkill and key scrubbing happen here; an unsafe one throws
+    try { if (config.secondBrain?.root) syncSkillToVault(config.secondBrain.root, { ...s, steps: k.steps }, { source: 'learned' }); } catch {}
     activity.learned(s.name, !s.created); panel();
     logLine('skill_learn', { why, model, ms: Date.now() - t0, saved: s.slug, updated: !s.created });
   } catch (e) {
@@ -1309,6 +1321,11 @@ async function runLearn(why) {
 /** Starts a clean conversation; the one ending gets a memory pass (`why` names it in the log). */
 function freshSession(why) {
   const old = session;
+  try {
+    if (config.secondBrain?.root && old?.messages?.length) {
+      syncConversationToVault(config.secondBrain.root, old, { persona: lookName(), model: config.model, skills: listSkills() });
+    }
+  } catch {}
   session = newSession(config.provider, config.model); liveBlocks.clear(); agent = null; pendingFold = null; lastInput = null; quizDone = null; pruneSessions();
   return why && old?.messages.length ? memoryPass(old, why) : Promise.resolve([]);
 }
@@ -1653,6 +1670,11 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
     logUsage({ ...use, ms: Date.now() - use.t });
     learnAfter = !config.lite && shouldLearn({ on: config.learnSkills !== false, okTools: learn.ok, errors: learn.bad, aborted: stalled || controller.signal.aborted, system: !turnWords, saved: learn.saved });
     logLine('request_done', { turn, ms: Date.now() - use.t, calls: use.calls, tools: use.tools, in: use.in, cacheRead: use.cacheRead, cacheWrite: use.cacheWrite, out: use.out });
+    try {
+      if (config.secondBrain?.root && session?.messages?.length) {
+        syncConversationToVault(config.secondBrain.root, session, { persona: lookName(), model: config.model, skills: listSkills() });
+      }
+    } catch {}
   } catch (err) {
     lastFailed = true;
     hatchOff();
