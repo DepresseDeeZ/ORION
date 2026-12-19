@@ -1596,7 +1596,7 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
       reply.push(t); if (fresh) { lastReply = ''; fresh = false; } lastReply += t;
     };
     const ctl = controller;
-    watch = stallWatch(STALL_MS, () => { stalled = true; logLine('stalled', { turn, ms: Date.now() - use.t }); ctl.abort(); });
+    watch = stallWatch(stallLimit(), () => { stalled = true; logLine('stalled', { turn, ms: Date.now() - use.t }); ctl.abort(); });
     for await (const e of agentEvents(agent.prompt(content))) {
       watch.event(e);
       if (e.type === 'text_delta') {
@@ -1724,7 +1724,12 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
   }
 }
 const STALL_MS = 35_000;
-const stallMessage = () => `${PROVIDER_LABELS[config.provider] ?? 'The AI'} stopped answering for two minutes, so I gave up on that one. Ask me again?`;
+const LOCAL_STALL_MS = 120_000;
+const stallLimit = () => (config.provider === 'local' ? LOCAL_STALL_MS : STALL_MS);
+const stallMessage = () => {
+  const wait = config.provider === 'local' ? 'two minutes' : '35 seconds';
+  return `${PROVIDER_LABELS[config.provider] ?? 'The AI'} stopped answering for ${wait}, so I gave up on that one. Ask me again?`;
+};
 
 // ---------- asking the user (input bubble in the overlay) ----------
 let askSeq = 0;
