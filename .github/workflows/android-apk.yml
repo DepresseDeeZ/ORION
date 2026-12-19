@@ -1,0 +1,65 @@
+name: Android APK Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'orion-android/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orion-android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build ORION Android APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Stage APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk ORION-Android.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORION-Android
+          path: orion-android/ORION-Android.apk
+          retention-days: 90
+
+      - name: Publish GitHub Release (android-latest)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: ORION for Android (Latest APK)
+          body: |
+            Installable Android APK for **ORION** (all 7 expressive personas, Liquid Glass UI, hands-free Live voice, real Android app/media/alarm actions, Gemini / Ollama / Claude support, and Second Brain memory with Obsidian export).
+
+            1. Download **ORION-Android.apk** below on your Android 8.0+ phone.
+            2. Tap to install (allow *Install unknown apps* if prompted).
+            3. Open **ORION**, tap **Settings**, and add your Gemini API key (or PC Ollama URL).
+          files: orion-android/ORION-Android.apk
+          prerelease: false
+          make_latest: true
