@@ -6,6 +6,19 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  // Light / Dark theme toggle (Skydive Paper default, persisted locally)
+  const applyTheme = (mode) => {
+    const dark = mode === 'dark';
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    const btn = $('theme-toggle');
+    if (btn) btn.textContent = dark ? 'Dark' : 'Light';
+    try { localStorage.setItem('orion_theme', dark ? 'dark' : 'light'); } catch {}
+  };
+  try { applyTheme(localStorage.getItem('orion_theme') === 'dark' ? 'dark' : 'light'); } catch { applyTheme('light'); }
+  $('theme-toggle')?.addEventListener('click', () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
   const TAURI = window.__TAURI__?.core?.invoke;
   const invoke = TAURI ?? preview();
   const send = (msg) => invoke('sidecar_send', { msg }).catch(() => {});

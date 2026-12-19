@@ -44,11 +44,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         actions = ActionExecutor(this)
         tts = TextToSpeech(this, this)
 
-        window.statusBarColor = Color.parseColor("#08070B")
-        window.navigationBarColor = Color.parseColor("#08070B")
+        window.statusBarColor = Color.parseColor("#F6F6F3")
+        window.navigationBarColor = Color.parseColor("#F6F6F3")
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#08070B"))
+            setBackgroundColor(Color.parseColor("#F6F6F3"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
@@ -227,6 +231,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun setSetting(key: String, value: String) {
             prefs.edit().putString(key, value).apply()
+        }
+
+        @JavascriptInterface
+        fun setSystemTheme(isDark: Boolean) {
+            runOnUiThread {
+                val bg = Color.parseColor(if (isDark) "#0E0E10" else "#F6F6F3")
+                window.statusBarColor = bg
+                window.navigationBarColor = bg
+                if (::webView.isInitialized) webView.setBackgroundColor(bg)
+                androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
         }
     }
 }

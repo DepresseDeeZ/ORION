@@ -50,6 +50,20 @@
   const providerBadge = $('provider-badge');
   const micBtn = $('btn-mic');
   const liveBtn = $('btn-live');
+  const themeBtn = $('btn-theme');
+
+  const applyTheme = (mode) => {
+    const dark = mode === 'dark';
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    if (themeBtn) themeBtn.textContent = dark ? 'Dark' : 'Light';
+    if (native && typeof native.setSystemTheme === 'function') native.setSystemTheme(dark);
+    setStore('theme', dark ? 'dark' : 'light');
+  };
+  applyTheme(getStore('theme', 'light'));
+  themeBtn?.addEventListener('click', () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
 
   const currentPersona = () => PERSONAS.find((p) => p.id === state.persona) || PERSONAS[0];
 
