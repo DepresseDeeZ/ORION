@@ -1523,7 +1523,7 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
   const voice = VOICE_ON() ? speech.start() : (speech.stop(), null);
   turnVoice = voice;
   if (voice && intro) guideVoices.add(voice.id);
-  const spoken = voice && new SpeechText((t) => { lastSpokenText = (lastSpokenText ? `${lastSpokenText} ` : '') + t; voice.say(t); }, speech.localOpts?.());
+  const spoken = voice && new SpeechText((t) => { lastSpokenText = (lastSpokenText ? `${lastSpokenText} ` : '') + t; if (WAKE_OK) send({ type: 'barge_echo', text: lastSpokenText, speaking: true }); voice.say(t); }, speech.localOpts?.());
   if (voice) lastSpokenText = '';
   let stalled = false, watch = null, learnAfter = false;
   try {
@@ -2427,6 +2427,7 @@ let langInfo = null; // what the voice helper settled on for it: { id, engine, o
 const liveTalk = () => MAC && voiceModeOf(config) === 'live' && !localLiveOn();
 const voiceConfig = () => {
   send({ type: 'voice_config', enabled: VOICE_OK && (liveTalk() || (config.voice && voiceReady())), mute: config.muteWhileTalking !== false, sound: !!config.sound, wake: WAKE_OK && !!config.wakeWord, wakeName: wakeName(config) === 'Orion' ? '' : wakeName(config), lang: MAC ? speechLangId() : 'auto', live: voiceModeOf(config) === 'live' && !localLiveOn(), ...(NEEDS_MODEL ? { model: MODEL_DIR } : {}) });
+  if (WAKE_OK) send({ type: 'barge_in', on: !!config.wakeWord });
   // The native listening pill beside the cursor stays hidden while the notch capsule is where I appear.
   send({ type: 'pill', on: notchMode() === 'off' });
 };
@@ -2472,7 +2473,8 @@ let mics = { list: [], auto: '' };
 const micPick = () => send({ type: 'voice_mic', id: config.mic ?? '' });
 function onVoice(m) {
   if (m.type === 'voice_state') { voiceBusy = m.state === 'listening' || m.state === 'processing'; stir(); }
-  if (m.type === 'voice_state' && m.state === 'listening') { interruptQuietly('listening'); speech.stop(); warmUp(); if (VOICE_ON()) speech.prewarm(); } // talking over it stops it
+  if (m.type === 'voice_state' && m.state === 'listening') { interruptQuietly('listening'); speech.stop(); if (WAKE_OK) send({ type: 'barge_echo', text: '', speaking: false }); warmUp(); if (VOICE_ON()) speech.prewarm(); } // talking over it stops it
+  else if (m.type === 'voice_barge' && m.action === 'stop') { const cancelled = busy; if (busy) logLine('stopped', { by: 'barge_stop' }); interruptQuietly('barge_stop'); speech.stop(); ink.stop(cancelled); autoTurn = null; if (WAKE_OK) send({ type: 'barge_echo', text: '', speaking: false }); holdWake(false); }
   else if (m.type === 'voice_state' && m.state === 'processing') frontSoon = { at: Date.now(), p: whereNow() };
   else if (m.type === 'voice' && m.text?.trim()) {
     // Key release to the words arriving (mic tail and the recogniser finishing), to see what that step costs.
@@ -2572,7 +2574,7 @@ function switchVoiceMode(mode) {
 async function onMenu(id, via) {
   if (id === 'show') ui({ kind: 'summon', show: true });
   else if (id === 'ask') await typeToAsk();
-  else if (id === 'stop') { const cancelled = busy; if (busy) logLine('stopped', { by: via === 'esc' ? 'esc' : 'stop' }); endIntro(); controller?.abort(); speech.stop(); ink.stop(cancelled); }
+  else if (id === 'stop') { const cancelled = busy; if (busy) logLine('stopped', { by: via === 'esc' ? 'esc' : 'stop' }); endIntro(); controller?.abort(); speech.stop(); if (WAKE_OK) send({ type: 'barge_echo', text: '', speaking: false }); ink.stop(cancelled); }
   else if (id === 'new') {
     endIntro();
     freshSession('new'); menu();
@@ -3108,7 +3110,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     logLine('auto_listen', { turn: m.turn });
     send({ type: 'listen', wait: autoListenOn() ? listenSecs() : 8 });
   }
-  else if (m.type === 'reply_said') { if (!busy) { holdWake(false); saidPending = false; clearTimeout(saidCap); stir(); } }
+  else if (m.type === 'reply_said') { if (!busy) { if (WAKE_OK) send({ type: 'barge_echo', text: '', speaking: false }); holdWake(false); saidPending = false; clearTimeout(saidCap); stir(); } }
   else if (m.type === 'listen_cancel') { autoTurn = null; send({ type: 'listen_cancel' }); } // Esc while the mic is on
   // A link clicked on the research card: web and mail links only.
   else if (m.type === 'open_link') { const v = checkLink(m.url); if (v.level === SAFE) openUrl(String(m.url)); else console.error('open_link blocked:', v.reason); }

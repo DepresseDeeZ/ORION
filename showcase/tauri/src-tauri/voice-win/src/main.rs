@@ -143,12 +143,12 @@ enum Phase {
 const TAP_LIMIT: f64 = 0.25;
 // A release must last this long to count, so one glitchy frame of key state can't end a session.
 const RELEASE_DEBOUNCE: f64 = 0.09;
-const PAUSE_ENDS: f64 = 1.5;
+const PAUSE_ENDS: f64 = 1.0;
 const MAX_SESSION: f64 = 60.0;
 // Keep the mic open a moment after release so a word said while letting go isn't clipped.
-const TAIL: f64 = 0.3;
+const TAIL: f64 = 0.25;
 const FINAL_TIMEOUT: f64 = 30.0;
-const READ_EVERY: f64 = 0.8;
+const READ_EVERY: f64 = 0.55;
 // Parakeet makes up words ("Thank you.") from silence, so a take is only read once the mic heard a voice:
 // about -49 dBFS, above room noise and below quiet speech.
 const SPEECH_LEVEL: f64 = 0.15;
@@ -160,9 +160,39 @@ const WAKE_KEEP: f64 = 0.5;
 const WAKE_PREROLL: f64 = 0.3;
 // Something said is read once for the phrase: at its first pause, or this long after it started (the phrase has to
 // come first, so a longer read wouldn't find it anyway).
-const WAKE_PAUSE: f64 = 0.7;
-const WAKE_LONGEST: f64 = 2.5;
-const WAKE_COOLDOWN: f64 = 2.0;
+const WAKE_PAUSE: f64 = 0.45;
+const WAKE_LONGEST: f64 = 1.5;
+// Faster reads while Orion is answering so spoken interruptions cut in promptly.
+const BARGE_PAUSE: f64 = 0.32;
+const BARGE_LONGEST: f64 = 1.15;
+const WAKE_COOLDOWN: f64 = 0.8;
+
+const STOP_PHRASES: [&str; 18] = [
+    "stop", "stop talking", "stop speaking", "quiet", "be quiet", "shut up",
+    "hold on", "wait", "wait a sec", "wait a second", "pause", "cancel",
+    "never mind", "nevermind", "enough", "ok stop", "okay stop", "hey stop",
+];
+
+fn is_stop_phrase(text: &str) -> bool {
+    let norm = words(text);
+    !norm.is_empty() && STOP_PHRASES.contains(&norm.as_str())
+}
+
+fn is_echo(heard: &str, spoken: &[String]) -> bool {
+    if spoken.is_empty() {
+        return false;
+    }
+    let toks = wake::tokens(heard);
+    if toks.is_empty() {
+        return true;
+    }
+    let hits = toks.iter().filter(|t| spoken.iter().any(|s| s == &t.word)).count();
+    if toks.len() <= 1 {
+        hits == 1
+    } else {
+        hits * 2 >= toks.len()
+    }
+}
 
 /// The room's steady noise on the level scale, so background noise (a fan, a TV, a busy room) doesn't count as talking
 /// and keep a hands-free take open (#64). It starts at the take's first reading, falls almost at once to a quieter
@@ -232,9 +262,12 @@ struct Voice {
     final_until: Option<f64>,
     test_audio: Option<PathBuf>,
     ink: ink::Ink,
-    // Wake word: on in settings; held off while Orion answers and speaks; resting just after a take.
+    // Wake word: on in settings; held off while Orion answers and speaks unless barge-in is enabled.
     wake_on: bool,
     wake_hold: bool,
+    barge_in: bool,
+    barge_speaking: bool,
+    barge_echo: Vec<String>,
     wake: wake::WakeWord,
     wake_cooldown_until: f64,
     wake_retry_at: f64,
@@ -285,6 +318,9 @@ impl Voice {
             ink: ink::Ink::default(),
             wake_on: false,
             wake_hold: false,
+            barge_in: false,
+            barge_speaking: false,
+            barge_echo: Vec::new(),
             wake: wake::WakeWord::default(),
             wake_cooldown_until: 0.0,
             wake_retry_at: 0.0,
@@ -368,7 +404,7 @@ impl Voice {
                 if chord && !prev && !self.blocked {
                     self.stop_wake();
                     self.arm(now);
-                } else if !self.wake_on || self.wake_hold {
+                } else if !self.wake_on || (self.wake_hold && !self.barge_in) {
                     self.stop_wake();
                 }
             }
@@ -688,17 +724,26 @@ impl Voice {
 
     fn set_wake_hold(&mut self, on: bool) {
         if self.wake_on && on != self.wake_hold {
-            log(if on { "wake: paused while Orion answers" } else { "wake: resumed" });
+            if on && self.barge_in {
+                log("wake: barge-in listening while Orion answers");
+            } else {
+                log(if on { "wake: paused while Orion answers" } else { "wake: resumed" });
+            }
         }
         self.wake_hold = on;
         if on {
-            self.stop_wake();
+            if !self.barge_in {
+                self.stop_wake();
+            }
+        } else {
+            self.barge_speaking = false;
+            self.barge_echo.clear();
         }
     }
 
     // Never asks for anything: wake listening starts only once the model is there and the mic is allowed.
     fn wake_allowed(&mut self, now: f64) -> bool {
-        if !self.wake_on || self.wake_hold || self.engine.is_none() || now < self.wake_cooldown_until || now < self.wake_retry_at {
+        if !self.wake_on || (self.wake_hold && !self.barge_in) || self.engine.is_none() || now < self.wake_cooldown_until || now < self.wake_retry_at {
             return false;
         }
         if !keys::mic_allowed() {
@@ -754,9 +799,12 @@ impl Voice {
 
     // Reads each thing said once, and keeps only the last moment of sound while nobody talks.
     fn tick_wake(&mut self, now: f64) {
-        let quiet = now - self.voice_at >= WAKE_PAUSE;
+        let barge = self.wake_hold && self.barge_in;
+        let pause = if barge { BARGE_PAUSE } else { WAKE_PAUSE };
+        let longest = if barge { BARGE_LONGEST } else { WAKE_LONGEST };
+        let quiet = now - self.voice_at >= pause;
         if let Some(start) = self.utter {
-            if !self.utter_read && !self.wake_reading && (quiet || now - self.utter_at >= WAKE_LONGEST) {
+            if !self.utter_read && !self.wake_reading && (quiet || now - self.utter_at >= longest) {
                 self.utter_read = true;
                 let audio = {
                     let buf = self.buf.lock().unwrap();
@@ -787,7 +835,52 @@ impl Voice {
             return;
         }
         self.wake_reading = false;
+        let barge = self.wake_hold && self.barge_in;
         let scan = self.wake.scan(&text);
+        if barge && scan.rest.is_none() {
+            if is_stop_phrase(&text) {
+                log("wake: barge-in stop phrase heard");
+                self.utter = None;
+                self.barge_speaking = false;
+                self.barge_echo.clear();
+                emit(json!({ "type": "barge", "action": "stop" }));
+                return;
+            }
+            let n_words = wake::tokens(&text).len();
+            if n_words >= 2 {
+                if self.barge_speaking && is_echo(&text, &self.barge_echo) {
+                    log(&format!("wake: ignored echo ({n_words} words)"));
+                    return;
+                }
+                log(&format!("wake: barge-in speech ({n_words} words)"));
+                let now = self.now();
+                let start = self.utter.take().unwrap_or(0);
+                {
+                    let mut buf = self.buf.lock().unwrap();
+                    let cut = start.min(buf.len());
+                    buf.drain(..cut);
+                }
+                self.woke = false;
+                self.wake_words = 0;
+                self.barge_speaking = false;
+                self.barge_echo.clear();
+                self.phase = Phase::HandsFree;
+                self.nothing_wait = 8.0;
+                self.chord_at = now;
+                self.take += 1;
+                self.spoke = true;
+                self.reading = false;
+                self.read_len = 0;
+                self.heard_len = 0;
+                self.best = text;
+                self.show_listening("barge", now);
+                return;
+            }
+            if !text.is_empty() {
+                log(&format!("wake: barge ignored {n_words} words"));
+            }
+            return;
+        }
         let Some(rest) = scan.rest else {
             if !text.is_empty() {
                 log(&format!("wake: heard {} words, not the phrase", wake::tokens(&text).len()));
@@ -805,6 +898,8 @@ impl Voice {
         }
         self.woke = true;
         self.wake_words = wake::tokens(&text).len().saturating_sub(wake::tokens(&rest).len());
+        self.barge_speaking = false;
+        self.barge_echo.clear();
         self.phase = Phase::HandsFree;
         self.nothing_wait = 8.0;
         self.chord_at = now;
@@ -814,7 +909,7 @@ impl Voice {
         self.read_len = 0;
         self.heard_len = 0;
         self.best = rest;
-        self.show_listening("wake", now);
+        self.show_listening(if barge { "barge" } else { "wake" }, now);
     }
 
     /// Returns true when Orion has gone (stdin closed) and the helper should exit.
@@ -838,8 +933,20 @@ impl Voice {
                     let ok = self.wake.set_name(msg.get("word").and_then(Value::as_str));
                     log(if !ok { "wake name refused" } else if self.wake.custom().is_some() { "wake name: custom" } else { "wake name: Orion" });
                 }
-                // Orion is answering or speaking: don't listen for the phrase (it mustn't wake itself).
+                // Orion is answering or speaking: don't listen for the phrase (unless barge-in is enabled).
                 Some("wake_hold") => self.set_wake_hold(msg.get("on").and_then(Value::as_bool) == Some(true)),
+                Some("barge_in") => {
+                    let on = msg.get("on").and_then(Value::as_bool) == Some(true);
+                    if on != self.barge_in {
+                        log(&format!("barge-in {}", if on { "on" } else { "off" }));
+                    }
+                    self.barge_in = on;
+                }
+                Some("barge_echo") => {
+                    self.barge_speaking = msg.get("speaking").and_then(Value::as_bool) == Some(true);
+                    let raw = msg.get("text").and_then(Value::as_str).unwrap_or("");
+                    self.barge_echo = wake::tokens(raw).into_iter().map(|t| t.word).collect();
+                }
                 Some("chord") => {
                     let mods: Vec<String> = msg.get("mods").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect()).unwrap_or_default();
                     self.set_chord(&mods);
@@ -1214,6 +1321,45 @@ mod tests {
             .collect();
         assert_eq!(waits, [5.0, 30.0, 120.0, 600.0, 600.0]);
         let _ = std::fs::remove_file(wav);
+    }
+
+    #[test]
+    fn barge_in_interrupts_on_new_speech_and_ignores_echo() {
+        let (mut v, jobs, wav) = voice();
+        wake_cmd(&mut v, "wake", true);
+        wake_cmd(&mut v, "barge_in", true);
+        v.tick();
+        assert_eq!(v.phase, Phase::Wake);
+        wake_cmd(&mut v, "wake_hold", true);
+        v.tick();
+        assert_eq!(v.phase, Phase::Wake, "mic stays open during reply when barge-in is on");
+        assert!(v.source.is_some());
+        v.handle(Ev::Cmd(json!({ "cmd": "barge_echo", "speaking": true, "text": "I found three ways to format your C code cleanly." })));
+        let job = heard_something(&mut v, &jobs);
+        v.handle(Ev::Text { take: job.take, text: "I found three ways".into(), last: false, wake: true });
+        assert_eq!(v.phase, Phase::Wake, "echo of Orion's own speech is ignored");
+        // A short pause, then the user says something new.
+        v.voice_at -= WAKE_PAUSE;
+        v.tick();
+        assert!(v.utter.is_none());
+        let job2 = heard_something(&mut v, &jobs);
+        v.handle(Ev::Text { take: job2.take, text: "no open Chrome instead".into(), last: false, wake: true });
+        assert_eq!(v.phase, Phase::HandsFree, "user speech interrupts Orion immediately");
+        assert_eq!(v.best, "no open Chrome instead");
+        assert!(!v.woke, "plain interruption keeps the user's first words");
+        let _ = std::fs::remove_file(wav);
+    }
+
+    #[test]
+    fn stop_and_echo_helpers_match_expected_cases() {
+        assert!(is_stop_phrase("Stop."));
+        assert!(is_stop_phrase("hold on"));
+        assert!(is_stop_phrase("never mind"));
+        assert!(!is_stop_phrase("stop the music later"));
+        let spoken: Vec<String> = wake::tokens("Here is your weather forecast for today").into_iter().map(|t| t.word).collect();
+        assert!(is_echo("weather forecast for today", &spoken));
+        assert!(!is_echo("open Spotify right now", &spoken));
+        assert!(!is_echo("open Spotify", &[]));
     }
 
     #[test]

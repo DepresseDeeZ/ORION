@@ -1835,8 +1835,10 @@ fn handle_sidecar(app: &AppHandle, msg: Value) {
         Some("live_capture") => to_voice(app, &json!({ "cmd": "live_capture", "on": msg.get("on").and_then(Value::as_bool) == Some(true) })),
         // `orion --talk` (Linux): start a take, or send the one under way.
         Some("talk_toggle") => to_voice(app, &json!({ "cmd": "toggle" })),
-        // Orion is answering or speaking: the wake word waits, so it can't wake itself.
+        // Orion is answering or speaking: the wake word waits (unless barge-in is enabled).
         Some("wake_hold") => to_voice(app, &json!({ "cmd": "wake_hold", "on": msg.get("on").and_then(Value::as_bool) == Some(true) })),
+        Some("barge_in") => to_voice(app, &json!({ "cmd": "barge_in", "on": msg.get("on").and_then(Value::as_bool) == Some(true) })),
+        Some("barge_echo") => to_voice(app, &json!({ "cmd": "barge_echo", "text": msg.get("text").and_then(Value::as_str).unwrap_or(""), "speaking": msg.get("speaking").and_then(Value::as_bool) == Some(true) })),
         // Esc while it's listening: drop the take.
         Some("listen_cancel") => to_voice(app, &json!({ "cmd": "cancel" })),
         // Notch mode: the capsule at the notch shows the listening, so the pill by the cursor stays off.
