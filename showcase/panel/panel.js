@@ -786,7 +786,14 @@
     return [
       group('Voice mode', 'How I talk with you.', null,
         picks('Voice mode', [['classic', 'Classic'], ['live', 'Live']], state.voiceMode ?? 'classic', (x) => act(`voicemode_${x}`), 'voicemode',
-          { classic: 'I listen, think, then speak, one sentence at a time.', live: 'A hands-free Gemini Live call: talk over me any time.' })),
+          { classic: 'I listen, think, then speak, one sentence at a time.', live: 'Hands-free continuous conversation: uses your local model (Ollama) or Gemini Live.' }),
+        state.voiceMode === 'live' ? el('div', { className: 'reveal', 'data-anim': 'live-engine' },
+          el('p', { className: 'sub', textContent: 'Live engine' }),
+          picks('Live engine', [['auto', 'Auto'], ['local', 'Local'], ['gemini', 'Gemini']], state.liveEngine ?? 'auto', (x) => act(`liveengine_${x}`), 'liveengine',
+            { auto: 'Uses Local Live when your default model is local, else Gemini Live.', local: 'Runs 100% on your PC: Parakeet mic → local model → VoiceStudio/Windows voice.', gemini: 'Uses Google Gemini Live speech-to-speech (needs Gemini quota).' }),
+          el('p', { className: 'why wrap', textContent: state.localLive
+            ? `Running locally on ${state.liveModelName ?? 'Ollama'} (Parakeet mic → local model → VoiceStudio/Windows voice). Say "Hey ${state.name}" to talk, or "stop" to pause.`
+            : `Running on Gemini Live (${state.liveModelName ?? 'gemini-3.8-live'}). Pick Local above to use Ollama.` })) : null),
       group('Spoken replies', 'Hear me as well as read me.', null,
         picks('Replies', [['text', 'Text only'], ['voice', 'Voice and text']], state.replies, (x) => {
           if (x === 'voice' && !hasKey) { ui.key = tts; render(`key-${tts}`); note(`Add a ${T} key to hear me talk.`); return; }

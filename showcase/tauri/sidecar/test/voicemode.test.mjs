@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_VOICE_MODE, DEFAULT_LIVE_MODEL, voiceModeOf, setVoiceMode, liveVoiceOf, setLiveVoice } from '../voicemode.mjs';
+import { DEFAULT_VOICE_MODE, DEFAULT_LIVE_MODEL, voiceModeOf, setVoiceMode, liveEngineOf, setLiveEngine, localLive, liveVoiceOf, setLiveVoice } from '../voicemode.mjs';
 import { GEMINI_VOICES } from '../gemini.mjs';
 
 const src = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
@@ -78,4 +78,19 @@ assert.match(rl, /\$\('gvoice'\)\.value = state\.liveVoice/);
 assert.match(guide, /if \(replies\.live\(\)\) \{ state\.liveVoice = v; send\(\{ type: 'ob_livevoice', voice: v \}\); \}/);
 assert.match(page, /<p class="lead" id="voice-lead">/);
 assert.match(src('../../../onboarding/onboarding.css'), /\.rows\[hidden\] \{ display: none; \}/, 'Live hides the mic rows (a grid ignores hidden)');
+
+// Local Live: follows config.provider in 'auto', or explicit 'local'/'gemini'.
+assert.equal(liveEngineOf({}), 'auto');
+assert.equal(liveEngineOf({ liveEngine: 'invalid' }), 'auto');
+assert.equal(localLive({ voiceMode: 'classic', provider: 'local' }), false);
+assert.equal(localLive({ voiceMode: 'live', provider: 'local' }), true);
+assert.equal(localLive({ voiceMode: 'live', provider: 'gemini' }), false);
+assert.equal(localLive({ voiceMode: 'live', liveEngine: 'local', provider: 'gemini' }), true);
+assert.equal(localLive({ voiceMode: 'live', liveEngine: 'gemini', provider: 'local' }), false);
+const le = {};
+assert.equal(setLiveEngine(le, 'local'), true);
+assert.equal(le.liveEngine, 'local');
+assert.equal(setLiveEngine(le, 'bogus'), false);
+assert.equal(le.liveEngine, 'local');
+
 console.log('voice mode tests: passed');

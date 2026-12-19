@@ -40,8 +40,10 @@ const base = `http://127.0.0.1:${server.address().port}`;
   api.mode = 'starting'; assert.equal((await studioStatus({ base })).reason, 'starting');
   api.mode = 'engine'; const e = await studioStatus({ base }); assert.equal(e.reason, 'engine'); assert.match(e.message, /not installed/);
   api.mode = 'other'; assert.equal((await studioStatus({ base })).reason, 'other', 'something else on the port is not VoiceStudio');
-  const off = await studioStatus({ base: 'http://127.0.0.1:1' });
+  const off = await studioStatus({ base: 'http://127.0.0.1:1', readStage: () => null });
   assert.equal(off.reason, 'offline'); assert.match(off.message, /Run VoiceStudio first/);
+  const inst = await studioStatus({ base: STUDIO_DEFAULT_URL, fetchImpl: async () => { throw new Error('ECONNREFUSED'); }, readStage: () => 'installing' });
+  assert.equal(inst.reason, 'starting'); assert.match(inst.message, /installing/);
   api.mode = 'ready';
 }
 server.close();

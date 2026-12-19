@@ -8,6 +8,9 @@
 // - It never falls back to anything else: a failure is reported (onError, with a reason) and the reply stays text.
 // Loopback calls need no key. The address: ORION_VOICESTUDIO_URL (loopback only), else 127.0.0.1:3900.
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 export const STUDIO_DEFAULT_URL = 'http://127.0.0.1:3900';
 export const STUDIO_RATE = 24000;
 // Silence allowed while a sentence renders. The first sentence of a socket may be a cold start (the app reaps its
@@ -38,14 +41,28 @@ export const STUDIO_MESSAGES = {
   closed: 'VoiceStudio closed the connection.',
 };
 
+function readLocalBackendStage() {
+  try {
+    const appData = process.env.APPDATA;
+    if (!appData) return null;
+    const j = JSON.parse(fs.readFileSync(path.join(appData, 'VoiceStudio', 'backend.json'), 'utf8'));
+    return typeof j?.stage === 'string' ? j.stage : null;
+  } catch { return null; }
+}
+
 /**
  * Is VoiceStudio up (and really VoiceStudio), is its selected engine usable, and which voices are saved there?
  * Never throws. { ok, reason, message, engine, engineName, voices: [{ id, name }] }
  */
-export async function studioStatus({ fetchImpl = fetch, base = studioUrl(), timeout = 3000 } = {}) {
+export async function studioStatus({ fetchImpl = fetch, base = studioUrl(), timeout = 3000, readStage = readLocalBackendStage } = {}) {
   let r;
   try { r = await fetchImpl(`${base}/health`, { signal: AbortSignal.timeout(timeout) }); }
-  catch { return { ok: false, reason: 'offline', message: STUDIO_MESSAGES.offline }; }
+  catch {
+    const stage = base === STUDIO_DEFAULT_URL ? readStage() : null;
+    if (stage === 'installing') return { ok: false, reason: 'starting', message: 'VoiceStudio is still installing its voice engine. Give it a moment, then press Check again.' };
+    if (stage === 'starting') return { ok: false, reason: 'starting', message: STUDIO_MESSAGES.starting };
+    return { ok: false, reason: 'offline', message: STUDIO_MESSAGES.offline };
+  }
   // Every VoiceStudio response says so in this header; anything else on the port isn't it.
   if (!r.headers.get('x-omnivoice-backend')) return { ok: false, reason: 'other', message: STUDIO_MESSAGES.other };
   const health = await r.json().catch(() => ({}));
