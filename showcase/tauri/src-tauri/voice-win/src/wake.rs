@@ -35,21 +35,33 @@ impl WakeWord {
         self.custom.as_deref()
     }
 
-    /// Sets the name after the greeting; None, "" or Orion goes back to Orion. Letters only, 4 to 20 of them (the
-    /// rule in sidecar/wakename.mjs); anything else is refused (returns false) and the name stays as it was.
+    /// Sets the name after the greeting; None, "" or Orion goes back to Orion. Built-in persona names (including
+    /// 3-letter Vex and Kai) carry phonetic near-misses; arbitrary custom names require 4 to 20 letters.
     pub fn set_name(&mut self, raw: Option<&str>) -> bool {
         let w: String = raw.unwrap_or("").to_lowercase().chars().filter(|c| c.is_alphabetic()).collect();
         if w.is_empty() || DEFAULT_NAMES.contains(&w.as_str()) {
             *self = WakeWord::default();
             return true;
         }
+        let aliases: Option<Vec<&str>> = match w.as_str() {
+            "jarvis" => Some(vec!["jarvis", "jarviss", "jervis", "jarvus", "jarvas"]),
+            "nova" => Some(vec!["nova", "novas"]),
+            "vex" => Some(vec!["vex", "vexs", "vecks"]),
+            "luma" => Some(vec!["luma", "lumas", "looma"]),
+            "kai" => Some(vec!["kai", "kais", "kye"]),
+            "mira" => Some(vec!["mira", "miras", "meera"]),
+            _ => None,
+        };
         let n = w.chars().count();
-        if !(4..=20).contains(&n) {
+        if aliases.is_none() && !(4..=20).contains(&n) {
             return false;
         }
         let mut cs = w.chars();
         self.custom = cs.next().map(|f| f.to_uppercase().chain(cs).collect());
-        self.names = vec![w];
+        self.names = match aliases {
+            Some(list) => list.into_iter().map(String::from).collect(),
+            None => vec![w],
+        };
         true
     }
 

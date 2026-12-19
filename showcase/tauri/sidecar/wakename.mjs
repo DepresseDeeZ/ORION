@@ -20,4 +20,5 @@ export function cleanWakeName(raw) {
   return { ok: true, name: w[0].toUpperCase() + w.slice(1).toLowerCase() };
 }
 
-export const wakeName = (config) => config?.wakeName || DEFAULT_WAKE_NAME;
+export const LOOK_WAKE_NAMES = { orion: 'Orion', nova: 'Nova', vex: 'Vex', luma: 'Luma', kai: 'Kai', mira: 'Mira', jarvis: 'Jarvis' };
+export const wakeName = (config) => config?.wakeName || LOOK_WAKE_NAMES[config?.look] || DEFAULT_WAKE_NAME;

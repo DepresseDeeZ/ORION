@@ -862,122 +862,176 @@
     ctx.restore();
   };
 
-  // 6. JARVIS — circular MCU Avengers / Jupiter-banded golden-amber holographic sphere
+  // 6. JARVIS — transparent MCU Avengers holographic neural matrix (circuit filaments, core vortex, tilted tracks)
+  // Precomputed once at load so 60fps rendering uses near-zero CPU/RAM.
+  const J_SEED = (() => { let s = 13379; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })();
+  const makeShellPaths = (count, rMin, rMax, steps, jagged) => {
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const a0 = J_SEED() * TAU;
+      const pts = [];
+      let r = rMin + J_SEED() * (rMax - rMin);
+      let a = a0;
+      for (let k = 0; k < steps; k++) {
+        pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+        a += (J_SEED() - 0.35) * jagged;
+        r = vClamp(r + (J_SEED() - 0.5) * 0.14, rMin * 0.85, rMax * 1.08);
+      }
+      out.push({ pts, w: 0.45 + J_SEED() * 0.75, alpha: 0.32 + J_SEED() * 0.62, spark: J_SEED() > 0.45 });
+    }
+    return out;
+  };
+  const J_INNER = makeShellPaths(34, 0.16, 0.56, 7, 0.62);
+  const J_OUTER = makeShellPaths(38, 0.62, 1.06, 6, 0.48);
+  const J_SPOKES = Array.from({ length: 28 }, (_, i) => {
+    const a = (i / 28) * TAU + (J_SEED() - 0.5) * 0.18;
+    const r0 = 0.56 + J_SEED() * 0.24;
+    const r1 = r0 + 0.18 + J_SEED() * 0.36;
+    return { a, r0, r1, jog: (J_SEED() - 0.5) * 0.24, alpha: 0.28 + J_SEED() * 0.58, dot: J_SEED() > 0.35 };
+  });
+  const J_NODES = Array.from({ length: 42 }, () => {
+    const a = J_SEED() * TAU;
+    const d = 0.12 + Math.pow(J_SEED(), 0.7) * 0.98;
+    return { a, d, r: 0.6 + J_SEED() * 1.35, ph: J_SEED() * TAU, spd: 1.5 + J_SEED() * 3.2 };
+  });
+
   const drawJarvis = (ctx, bx, by, rad, st, env = {}) => {
     const t = st.t || 0, reduced = !!env.reduced, isCursor = env.form === 'cursor';
     const mood = moodOf(st), lvl = voiceLevel(st), angry = mood === 'angry', sleepy = mood === 'sleepy';
     const lx = vClamp(st.look?.[0] ?? 0, -1, 1), ly = vClamp(st.look?.[1] ?? 0, -1, 1);
-    const r = isCursor ? Math.max(9.5, rad * 0.92) : rad * 1.08;
-    const pulse = reduced ? 1 : 1 + Math.sin(t * (mood === 'talk' ? 7 : 2.3)) * 0.03 + lvl * 0.06;
+    const r = isCursor ? Math.max(10, rad * 0.95) : rad * 1.12;
+    const pulse = reduced ? 1 : 1 + Math.sin(t * (mood === 'talk' ? 8.5 : 2.6)) * 0.028 + lvl * 0.075;
     const sr = r * pulse;
-    const cx = bx + (!reduced && angry ? Math.sin(t * 38) * r * 0.025 : 0);
-    const cy = by + (reduced ? 0 : Math.sin(t * 1.9) * r * 0.038);
-    const ph = reduced ? 0.4 : t * (mood === 'think' ? 1.8 : mood === 'talk' ? 1.15 : sleepy ? 0.25 : 0.55);
-    const dim = sleepy ? 0.62 : 1;
+    const cx = bx + (!reduced && angry ? Math.sin(t * 42) * r * 0.03 : 0);
+    const cy = by + (reduced ? 0 : Math.sin(t * 2.0) * r * 0.035);
+    const rot = reduced ? 0.35 : t * (mood === 'think' ? 0.72 : mood === 'talk' ? 0.42 : sleepy ? 0.08 : 0.18);
+    const dim = sleepy ? 0.55 : 1;
 
-    ctx.save(); applyMx(ctx, bx, by, env);
-    // Warm solar corona halo
-    drawAura(ctx, cx, cy, sr * (1.72 + lvl * 0.25), angry ? '255,75,45' : '255,168,36', (angry ? 0.5 : 0.42) * dim);
+    const cCore = angry ? '255,140,90' : '255,232,165';
+    const cMid = angry ? '255,70,40' : '255,148,28';
+    const cDeep = angry ? '195,28,18' : '212,92,8';
 
-    ctx.save(); ctx.translate(cx, cy);
-
-    // Outer circular MCU HUD arc rings & degree ticks
-    if (!isCursor) {
-      const rings = [
-        { rad: sr * 1.18, rot: ph * 0.7, lw: 1.5, a: 0.78, segs: [[0.1, 1.5], [2.05, 3.65], [4.25, 5.8]] },
-        { rad: sr * 1.32, rot: -ph * 0.48, lw: 1.1, a: 0.52, segs: [[0.3, 2.3], [3.0, 5.1]] },
-        { rad: sr * 1.44, rot: ph * 0.28, lw: 0.85, a: 0.34, segs: [[0.0, 0.9], [1.6, 2.8], [3.4, 4.7], [5.1, 5.9]] },
-      ];
-      rings.forEach((rg, idx) => {
-        ctx.save(); ctx.rotate(rg.rot);
-        ctx.strokeStyle = angry ? `rgba(255,110,70,${rg.a * dim})` : `rgba(255,198,92,${rg.a * dim})`;
-        ctx.lineWidth = rg.lw; ctx.lineCap = 'round';
-        rg.segs.forEach(([s0, s1]) => { ctx.beginPath(); ctx.arc(0, 0, rg.rad, s0, s1); ctx.stroke(); });
-        // Tiny degree ticks on the middle ring
-        if (idx === 1) {
-          ctx.lineWidth = 0.8;
-          for (let i = 0; i < 16; i++) {
-            const a = (i * TAU) / 16;
-            const len = i % 4 === 0 ? 4.5 : 2.2;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(a) * (rg.rad - len), Math.sin(a) * (rg.rad - len));
-            ctx.lineTo(Math.cos(a) * (rg.rad + 1.5), Math.sin(a) * (rg.rad + 1.5));
-            ctx.stroke();
-          }
-        }
-        // Orbiting bright spark node
-        const sa = rg.segs[0][0];
-        ctx.beginPath(); ctx.arc(Math.cos(sa) * rg.rad, Math.sin(sa) * rg.rad, Math.max(1.5, r * 0.045), 0, TAU);
-        ctx.fillStyle = angry ? '#FFD6C4' : '#FFF4CC'; ctx.fill();
-        ctx.restore();
-      });
-    }
-
-    // Spherical golden-amber Jupiter base
-    ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU);
-    const sphere = ctx.createRadialGradient(-sr * 0.28 + lx * sr * 0.14, -sr * 0.30 + ly * sr * 0.12, sr * 0.06, 0, 0, sr);
-    if (angry) {
-      sphere.addColorStop(0, '#FFF1DF'); sphere.addColorStop(0.28, '#FF7A38'); sphere.addColorStop(0.70, '#A81C12'); sphere.addColorStop(1, '#260805');
-    } else {
-      sphere.addColorStop(0, '#FFF9DB'); sphere.addColorStop(0.26, '#FFBA3D'); sphere.addColorStop(0.66, '#C86406'); sphere.addColorStop(1, '#2B1303');
-    }
-    ctx.fillStyle = sphere; ctx.fill();
-
-    // Swirling Jupiter-like horizontal golden plasma bands clipped inside sphere
     ctx.save();
-    ctx.beginPath(); ctx.arc(0, 0, sr * 0.98, 0, TAU); ctx.clip();
-    ctx.rotate(-0.18 + lx * 0.08);
-    const bands = [
-      { y: -0.62, h: 0.14, a: 0.24, c: '#FFE8A8', spd: 0.7 },
-      { y: -0.34, h: 0.20, a: 0.30, c: '#E68A1E', spd: -0.5 },
-      { y: -0.06, h: 0.16, a: 0.36, c: '#FFF3C4', spd: 0.9 },
-      { y: 0.22, h: 0.22, a: 0.26, c: '#B34D00', spd: -0.65 },
-      { y: 0.52, h: 0.15, a: 0.22, c: '#FFD27D', spd: 0.55 },
-    ];
-    bands.forEach((b, i) => {
-      const yy = b.y * sr;
-      const wave = reduced ? 0 : Math.sin(ph * b.spd + i * 1.4) * sr * 0.06;
-      ctx.beginPath();
-      ctx.moveTo(-sr * 1.3, yy + wave);
-      ctx.bezierCurveTo(-sr * 0.4, yy - sr * 0.08 - wave, sr * 0.4, yy + sr * 0.08 + wave, sr * 1.3, yy - wave * 0.5);
-      ctx.lineWidth = b.h * sr;
-      ctx.strokeStyle = angry && i % 2 === 0 ? '#FF8E61' : b.c;
-      ctx.globalAlpha = b.a * dim;
-      ctx.stroke();
-    });
-    ctx.globalAlpha = 1;
+    applyMx(ctx, bx, by, env);
+    ctx.translate(cx, cy);
 
-    // Bright inner holographic core vortex (reacts strongly to voice!)
+    // Subtle dark-warm inner atmospheric veil (NOT opaque — stays hollow & holographic)
+    const veil = ctx.createRadialGradient(0, 0, sr * 0.05, 0, 0, sr * 1.48);
+    veil.addColorStop(0, `rgba(${cCore},${(0.46 + lvl * 0.22) * dim})`);
+    veil.addColorStop(0.24, `rgba(${cMid},${(0.28 + lvl * 0.18) * dim})`);
+    veil.addColorStop(0.62, `rgba(${cDeep},${0.14 * dim})`);
+    veil.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(0, 0, sr * 1.48, 0, TAU); ctx.fillStyle = veil; ctx.fill();
+
+    // Pure additive holographic light compositing
+    ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const vx = lx * sr * 0.16, vy = ly * sr * 0.14;
-    const core = ctx.createRadialGradient(vx, vy, 0, vx, vy, sr * (0.46 + lvl * 0.22));
-    core.addColorStop(0, `rgba(255,252,228,${(0.86 + lvl * 0.14) * dim})`);
-    core.addColorStop(0.45, `rgba(255,176,48,${(0.44 + lvl * 0.22) * dim})`);
-    core.addColorStop(1, 'rgba(255,120,10,0)');
-    ctx.beginPath(); ctx.arc(vx, vy, sr * (0.46 + lvl * 0.22), 0, TAU); ctx.fillStyle = core; ctx.fill();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-    // Subtle latitude/longitude reticle wireframe inside sphere
-    ctx.strokeStyle = `rgba(255,232,168,${0.26 * dim})`; ctx.lineWidth = 0.85;
-    ctx.beginPath(); ctx.ellipse(0, 0, sr * 0.92, sr * 0.34, 0, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, sr * (0.28 + Math.abs(Math.sin(ph * 0.6)) * 0.52), sr * 0.92, 0, 0, TAU); ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
+    const drawPaths = (paths, angle, scale, lwBase, col) => {
+      ctx.save(); ctx.rotate(angle);
+      for (let i = 0; i < paths.length; i++) {
+        const p = paths[i];
+        ctx.beginPath();
+        for (let k = 0; k < p.pts.length; k++) {
+          const x = p.pts[k][0] * scale, y = p.pts[k][1] * scale;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(${col},${p.alpha * dim})`;
+        ctx.lineWidth = Math.max(0.55, lwBase * p.w);
+        ctx.stroke();
+        if (p.spark && !isCursor) {
+          const tip = p.pts[p.pts.length - 1];
+          ctx.fillStyle = `rgba(255,244,205,${p.alpha * 0.9 * dim})`;
+          ctx.beginPath(); ctx.arc(tip[0] * scale, tip[1] * scale, Math.max(0.75, sr * 0.028), 0, TAU); ctx.fill();
+        }
+      }
+      ctx.restore();
+    };
 
-    // Top-left glass specular crescent
-    ctx.beginPath(); ctx.ellipse(-sr * 0.28, -sr * 0.44, sr * 0.42, sr * 0.16, -0.44, 0, TAU);
-    const sg = ctx.createLinearGradient(0, -sr * 0.65, 0, -sr * 0.18);
-    sg.addColorStop(0, 'rgba(255,255,255,0.62)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sg; ctx.fill();
-    ctx.restore();
+    // Layer 1: Outer radial circuit spikes & blueprint telemetry arcs (counter-rotating)
+    if (!isCursor) {
+      ctx.save(); ctx.rotate(-rot * 0.65);
+      for (let i = 0; i < J_SPOKES.length; i++) {
+        const sp = J_SPOKES[i];
+        const x0 = Math.cos(sp.a) * sp.r0 * sr, y0 = Math.sin(sp.a) * sp.r0 * sr;
+        const rm = (sp.r0 + sp.r1) * 0.5 * sr;
+        const xm = Math.cos(sp.a + sp.jog * 0.35) * rm, ym = Math.sin(sp.a + sp.jog * 0.35) * rm;
+        const x1 = Math.cos(sp.a + sp.jog * 0.6) * sp.r1 * sr, y1 = Math.sin(sp.a + sp.jog * 0.6) * sp.r1 * sr;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xm, ym); ctx.lineTo(x1, y1);
+        ctx.strokeStyle = `rgba(${cMid},${sp.alpha * (0.72 + lvl * 0.35) * dim})`;
+        ctx.lineWidth = Math.max(0.55, sr * 0.022);
+        ctx.stroke();
+        if (sp.dot) {
+          ctx.fillStyle = `rgba(255,238,185,${sp.alpha * dim})`;
+          ctx.beginPath(); ctx.arc(x1, y1, Math.max(0.7, sr * 0.026), 0, TAU); ctx.fill();
+        }
+      }
+      // Broken outer concentric arc brackets
+      [
+        [sr * 0.94, 0.2, 1.45, 0.62], [sr * 0.94, 2.0, 3.3, 0.5], [sr * 0.94, 4.1, 5.7, 0.68],
+        [sr * 1.12, 0.85, 2.35, 0.38], [sr * 1.12, 3.6, 5.2, 0.42],
+      ].forEach(([ar, s0, s1, aa]) => {
+        ctx.beginPath(); ctx.arc(0, 0, ar, s0, s1);
+        ctx.strokeStyle = `rgba(${cMid},${aa * dim})`;
+        ctx.lineWidth = Math.max(0.7, sr * 0.028);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
 
-    // Crisp outer solar rim
-    ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU);
-    ctx.lineWidth = Math.max(1.2, r * 0.042);
-    ctx.strokeStyle = angry ? 'rgba(255,170,130,0.88)' : 'rgba(255,226,148,0.88)';
+    // Layer 2: Outer tangled neural/circuit filament web
+    drawPaths(J_OUTER, rot * 0.85, sr, sr * 0.028, cMid);
+    // Layer 3: Inner dense golden filament shell
+    drawPaths(J_INNER, -rot * 1.35, sr, sr * 0.030, cCore);
+
+    // Layer 4: Signature MCU tilted equator & diagonal energy ring tracks
+    ctx.save();
+    ctx.rotate(0.18 * Math.sin(rot * 0.7) + lx * 0.14);
+    ctx.beginPath(); ctx.ellipse(0, 0, sr * 1.16, sr * 0.22, -0.06, 0, TAU);
+    ctx.strokeStyle = `rgba(${cCore},${(0.58 + lvl * 0.3) * dim})`;
+    ctx.lineWidth = Math.max(0.85, sr * 0.034);
     ctx.stroke();
-
-    if (sleepy) drawSleepZ(ctx, sr * 0.78, -sr * 0.62, r, t, '#FFE8A8', isCursor, reduced);
     ctx.restore();
-    if (isCursor) pointerTick(ctx, cx, cy, env, '#FFF6DA', '#FF9F2E');
+
+    ctx.save();
+    ctx.rotate(-0.92 + rot * 0.32 + ly * 0.12);
+    ctx.beginPath(); ctx.moveTo(-sr * 0.78, 0); ctx.lineTo(sr * 0.78, 0);
+    ctx.strokeStyle = `rgba(255,248,215,${(0.68 + lvl * 0.28) * dim})`;
+    ctx.lineWidth = Math.max(0.95, sr * 0.036);
+    ctx.stroke();
+    ctx.restore();
+
+    // Inner bright circular reticle rings around the central vortex
+    ctx.save(); ctx.rotate(rot * 1.9);
+    ctx.beginPath(); ctx.arc(lx * sr * 0.08, ly * sr * 0.08, sr * (0.34 + lvl * 0.07), 0.3, 4.9);
+    ctx.strokeStyle = `rgba(255,235,170,${0.78 * dim})`; ctx.lineWidth = Math.max(0.9, sr * 0.035); ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx * sr * 0.08, ly * sr * 0.08, sr * (0.24 + lvl * 0.05), 1.8, 5.9);
+    ctx.strokeStyle = `rgba(255,250,224,${0.86 * dim})`; ctx.lineWidth = Math.max(0.8, sr * 0.028); ctx.stroke();
+    ctx.restore();
+
+    // Incandescent blazing center singularity core (reacts to voice & mood)
+    const vx = lx * sr * 0.08, vy = ly * sr * 0.08;
+    const coreG = ctx.createRadialGradient(vx, vy, 0, vx, vy, sr * (0.28 + lvl * 0.16));
+    coreG.addColorStop(0, `rgba(255,255,242,${dim})`);
+    coreG.addColorStop(0.28, `rgba(${cCore},${0.92 * dim})`);
+    coreG.addColorStop(0.62, `rgba(${cMid},${0.42 * dim})`);
+    coreG.addColorStop(1, 'rgba(255,120,10,0)');
+    ctx.beginPath(); ctx.arc(vx, vy, sr * (0.28 + lvl * 0.16), 0, TAU); ctx.fillStyle = coreG; ctx.fill();
+
+    // Twinkling data spark nodes scattered across the hologram
+    for (let i = 0; i < (isCursor ? 12 : J_NODES.length); i++) {
+      const n = J_NODES[i];
+      const ang = n.a + (i % 2 ? rot * 0.9 : -rot * 0.6);
+      const nx = Math.cos(ang) * n.d * sr, ny = Math.sin(ang) * n.d * sr;
+      const tw = reduced ? 0.75 : 0.35 + 0.65 * Math.abs(Math.sin(t * n.spd + n.ph));
+      ctx.fillStyle = `rgba(255,246,214,${tw * dim})`;
+      ctx.beginPath(); ctx.arc(nx, ny, Math.max(0.55, n.r * (sr / 28)), 0, TAU); ctx.fill();
+    }
+
+    ctx.restore();
+    if (sleepy) drawSleepZ(ctx, sr * 0.78, -sr * 0.62, r, t, '#FFE8A8', isCursor, reduced);
+    if (isCursor) pointerTick(ctx, 0, 0, { ...env, hx: env.hx - cx, hy: env.hy - cy }, '#FFF6DA', '#FF9F2E');
     ctx.restore();
   };
 
