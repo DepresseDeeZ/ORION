@@ -1,7 +1,7 @@
 // Menu-bar-only shell for the orion. One transparent, always-on-top, click-through webview per
 // monitor; a Node sidecar (gg-agent) is the brain and owns the tray menu, settings and logins.
 // No Dock icon (LSUIElement + Accessory policy) and no taskbar entries on Windows/Linux.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(target_os = "macos")]
 mod fullscreen;
