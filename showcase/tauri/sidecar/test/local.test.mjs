@@ -140,4 +140,8 @@ assert.match(contextNote(4096, LMSTUDIO), /LM Studio gives this model only 4k.*C
 assert.match(contextNote(8192, gpu), /GPU box says this model has only 8k/);
 assert.equal(contextNote(MIN_CONTEXT, gpu), '');
 
+// allowText keeps tool-capable text-only local models (e.g. Ollama qwen2.5:3b) while still dropping non-tool models.
+const withText = localModels([probe], new Map(), { allowText: true });
+assert.deepEqual(withText.map((m) => m.id), ['local/ollama/qwen3.5:4b', 'local/ollama/llama3:8b', 'local/ollama/gemma4:12b']);
+
 console.log('local: ok');

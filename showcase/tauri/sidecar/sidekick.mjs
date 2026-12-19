@@ -495,7 +495,7 @@ async function refreshAuthNow() {
 const servers = () => serverList(config.localServers);
 const local = { windows: new Map(), status: new Map(), warned: new Set() };
 async function syncLocal() {
-  local.status = await syncServers(auth, servers(), { windows: local.windows }).catch(() => new Map());
+  local.status = await syncServers(auth, servers(), { windows: local.windows, allowText: true }).catch(() => new Map());
   return local.status;
 }
 // Ollama only: loads the model the way a request would and reads its real window, so requests are fitted to it.
@@ -519,12 +519,13 @@ async function measureLocal(id) {
   if (note) { say(note, 'concerned'); panelNote(note, true); }
 }
 const HOW_TO_GET = { ollama: ' Open it (get it at ollama.com), then try again.', lmstudio: ' Open it (get it at lmstudio.ai), turn on its server (Developer → Start Server), then try again.' };
-const connectedNote = (s, r) => (r.models.length ? `${s.label} is connected: ${r.models.length} model${r.models.length === 1 ? '' : 's'} that can see your screen.`
+const connectedNote = (s, r) => (r.models.length
+  ? `${s.label} is connected: ${r.models.length} model${r.models.length === 1 ? '' : 's'}${r.models.some((m) => m.supportsImages) ? '' : ' (text-only; no screenshot vision)'}.`
   : `${s.label} is connected, but I can't use any of its models yet. ${noModelsNote(s, r.all)}`);
 async function connectServer(id) {
   const s = servers().find((x) => x.id === id);
   if (!s) return;
-  const r = await connectLocal(auth, s, { save: true, windows: local.windows }).catch(() => ({ ok: false, models: [], all: 0 }));
+  const r = await connectLocal(auth, s, { save: true, windows: local.windows, allowText: true }).catch(() => ({ ok: false, models: [], all: 0 }));
   if (!r.ok) return panelNote(`${downNote(s, r.reason)}${/rejected/.test(r.reason ?? '') ? '' : HOW_TO_GET[s.id] ?? ' Start it, then try again.'}`, true);
   local.status.set(s.id, r);
   await refreshAuth(); ensureModel(); menu();
@@ -535,7 +536,7 @@ async function addServer({ label, baseUrl, key, images }) {
   const made = newServer(config.localServers, { label, baseUrl, images });
   if (made.error) return panelNote(made.error, true);
   const s = serverList([made.server]).at(-1);
-  const r = await connectLocal(auth, s, { save: true, apiKey: key || undefined, windows: local.windows }).catch(() => ({ ok: false, models: [], all: 0 }));
+  const r = await connectLocal(auth, s, { save: true, apiKey: key || undefined, windows: local.windows, allowText: true }).catch(() => ({ ok: false, models: [], all: 0 }));
   if (!r.ok) return panelNote(/rejected/.test(r.reason ?? '') ? `${s.label} rejected that key. Check it and try again.` : `I couldn't reach ${s.baseUrl}. Check the address and that the server is running, then try again.`, true);
   config.localServers = [...(Array.isArray(config.localServers) ? config.localServers : []), made.server]; saveConfig();
   local.status.set(s.id, r);
@@ -558,7 +559,8 @@ async function removeServer(id) {
   panelNote(`${s.label} is ${s.custom ? 'removed' : 'disconnected'}.`);
 }
 // Some models run on only one kind of key (Kimi K2.8 Preview on a Kimi Code plan key, MiMo UltraSpeed on API Credits).
-const canRun = (p, id) => !!signedIn.get(p) && seesImages(p, id) && getAuthStorageKeys(p, id).some((k) => k === p || storedKeys.has(k));
+// Local models are already filtered to tool-capable ones by localModels(), so text-only Ollama models (e.g. qwen2.5:3b) can run.
+const canRun = (p, id) => !!signedIn.get(p) && (seesImages(p, id) || p === 'local') && getAuthStorageKeys(p, id).some((k) => k === p || storedKeys.has(k));
 const runnable = (p) => getModelsForProvider(p).filter((m) => canRun(p, m.id));
 function ensureModel() {
   if (config.provider && getModel(config.model) && canRun(config.provider, config.model)) return true;
@@ -1566,8 +1568,10 @@ async function prompt(text, image = null, note = '', byVoice = false, news = nul
     const toAgent = agentish ? `${stamped}\n(They asked for an agent: call send_agent.)` : nudge ? `${stamped}\n${nudge}` : stamped;
     const asked = handoff ? `${toAgent}\n${handoffNote({ userName, assistant: lookName(), reason: handoff.reason, from: handoff.from, kind: handoff.kind, words: turnWords, untilText: handoff.untilText, because: handoff.because })}` : toAgent;
     const sent = brief ? `${asked}\n(${brief.note})` : asked;
-    // An area snap rides along as an image in the same message.
-    const content = image ? [{ type: 'text', text: `${sent}\n(Attached: the area of the screen I ${note ? 'marked' : 'selected'}.${note ? ` ${note}` : ''})` }, image] : sent;
+    // An area snap rides along as an image in the same message (omitted cleanly for text-only local models).
+    const content = image && seesImages(config.provider, config.model)
+      ? [{ type: 'text', text: `${sent}\n(Attached: the area of the screen I ${note ? 'marked' : 'selected'}.${note ? ` ${note}` : ''})` }, image]
+      : image ? `${sent}\n(Note: a screen image was attached, but the active local model is text-only and cannot view images.)` : sent;
     lastReply = ''; lastFailed = false; lastInput = null;
     let fresh = false; // the reply that matters is the last turn's text (after any tool calls)
     let writing = null; // the beat timer while a tool call is being written

@@ -17,9 +17,9 @@ export const MIN_CONTEXT = 32_768;
 // The window gg-core gives a model of this size (room for the prompt on small windows).
 export const withWindow = (info, contextWindow) => ({ ...info, contextWindow, maxOutputTokens: Math.max(512, Math.min(4096, Math.floor(contextWindow / 4))) });
 
-/** Models Orion can run: it reads screenshots and drives tools, so both are needed. `windows`: measured contexts by id. */
-export const localModels = (probes, windows = new Map()) => probes.filter((p) => p.reachable).flatMap((p) => p.models
-  .filter((m) => m.supportsImages && m.supportsTools)
+/** Models Orion can run: tools are required; images too unless `allowText` is set for local text-only chat models. `windows`: measured contexts by id. */
+export const localModels = (probes, windows = new Map(), { allowText = false } = {}) => probes.filter((p) => p.reachable).flatMap((p) => p.models
+  .filter((m) => m.supportsTools && (allowText || m.supportsImages))
   .map((m) => { const info = toModelInfo(m, p.endpoint); return !m.contextWindowKnown && windows.has(info.id) ? withWindow(info, windows.get(info.id)) : info; }));
 
 const okServer = (s) => s && typeof s === 'object' && typeof s.id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.id)
@@ -76,11 +76,11 @@ export const forgetLocal = (id) => clearRuntimeModels(onServer(id));
  * its `local:<id>` credential, with `apiKey` (only when it answered). → { ok, reason, models, all } where `all`
  * counts every chat model, usable or not.
  */
-export async function connectLocal(auth, server, { save = false, apiKey, windows, probe = probeEndpoint } = {}) {
+export async function connectLocal(auth, server, { save = false, apiKey, windows, allowText = false, probe = probeEndpoint } = {}) {
   const key = apiKey || await storedKey(auth, server.id);
   const p = await probe(key ? { ...server, apiKey: key } : server, { timeoutMs: 1500 });
   if (!p.reachable) return { ok: false, reason: p.reason ?? 'not running', models: [], all: 0 };
-  const models = localModels([p], windows);
+  const models = localModels([p], windows, { allowText });
   clearRuntimeModels(onServer(server.id));
   registerRuntimeModels(models);
   if (save) await auth.setLocalEndpoint(server.id, server.baseUrl, key);
@@ -88,11 +88,11 @@ export async function connectLocal(auth, server, { save = false, apiKey, windows
 }
 
 /** Refreshes every connected server at once; the models of servers not connected leave the menu. → Map id → result. */
-export async function syncLocal(auth, servers, { windows, probe } = {}) {
+export async function syncLocal(auth, servers, { windows, allowText = false, probe } = {}) {
   const on = [];
   for (const s of servers) if (await auth.hasCredentials(localAuthStorageKey(s.id)).catch(() => false)) on.push(s);
   clearRuntimeModels((m) => m.provider === 'local' && !on.some((s) => onServer(s.id)(m)));
-  const results = await Promise.all(on.map((s) => connectLocal(auth, s, { windows, probe }).catch(() => ({ ok: false, models: [], all: 0 }))));
+  const results = await Promise.all(on.map((s) => connectLocal(auth, s, { windows, allowText, probe }).catch(() => ({ ok: false, models: [], all: 0 }))));
   return new Map(on.map((s, i) => [s.id, results[i]]));
 }
 
