@@ -293,9 +293,9 @@
       // crt: a scanline powers on and opens into the body / collapses to a line, then a dot
       // drop: falls in from the top edge and lands / crouches and jumps off the top edge
       const PRES = {
-        materialize: { in: 0.72, out: 0.8, sIn: 'materialize', sOut: 'dematerialize' },
-        crt: { in: 0.56, out: 0.55, sIn: 'crt_on', sOut: 'crt_off' },
-        drop: { in: 0.62, out: 0.66, sIn: 'drop', sOut: null },
+        materialize: { in: 0.50, out: 0.40, sIn: 'materialize', sOut: 'dematerialize' },
+        crt: { in: 0.48, out: 0.38, sIn: 'crt_on', sOut: 'crt_off' },
+        drop: { in: 0.54, out: 0.42, sIn: 'drop', sOut: null },
       };
       const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
       const teleport = (x, y) => {
@@ -908,12 +908,33 @@
           const dpr = env.dpr || 1;
           if (glide) ctx.translate(Math.round((bx - Math.round(bx / P) * P) * dpr) / dpr, Math.round((by - Math.round(by / P) * P) * dpr) / dpr);
           if (useVector) {
-            if (crt) {
-              const e = Math.min(1, Math.max(0, crt.sy));
-              const s = 0.72 + 0.28 * e;
+            const pState = bl ? bl.dir : (pres.state === 'in' || pres.state === 'out' ? pres.state : null);
+            const pu = bl ? bl.u : pres.u;
+            if (pState && !env.reduced) {
+              const eOut3 = (x) => 1 - Math.pow(1 - x, 3);
+              const eOut5 = (x) => 1 - Math.pow(1 - x, 5);
+              const eIn3 = (x) => x * x * x;
+              const eOutBack = (x) => 1 + 1.55 * Math.pow(x - 1, 3) + 0.55 * Math.pow(x - 1, 2);
+              const t = clamp(pu, 0, 1);
+              let alpha = 1, s = 1, lift = 0;
+              if (pState === 'in') {
+                alpha = eOut3(Math.min(1, t * 1.45));
+                s = 0.62 + 0.38 * eOutBack(t);
+                lift = (1 - eOut5(t)) * (pres.v === 'drop' ? -36 : 16);
+                // Soft expanding arrival halo
+                const hr = R * (0.9 + eOut3(t) * 1.15);
+                const hg = ctx.createRadialGradient(bx, by + lift, hr * 0.25, bx, by + lift, hr);
+                hg.addColorStop(0, `rgba(255,212,135,${(1 - t) * 0.28})`);
+                hg.addColorStop(1, 'rgba(255,159,46,0)');
+                ctx.save(); ctx.beginPath(); ctx.arc(bx, by + lift, hr, 0, Math.PI * 2); ctx.fillStyle = hg; ctx.fill(); ctx.restore();
+              } else {
+                alpha = 1 - eIn3(t);
+                s = 1 + 0.05 * Math.sin(t * Math.PI) - 0.38 * eIn3(t);
+                lift = -16 * t * t;
+              }
               ctx.save();
-              ctx.globalAlpha *= e;
-              ctx.translate(bx, by); ctx.scale(s, s); ctx.translate(-bx, -by);
+              ctx.globalAlpha *= clamp(alpha, 0, 1);
+              ctx.translate(bx, by + lift); ctx.scale(Math.max(0.01, s), Math.max(0.01, s)); ctx.translate(-bx, -by);
               J.drawVector(ctx, bx, by, R, jst, { ...env, form, hx: bx - AX * P, hy: by - AY * P, mx });
               ctx.restore();
             } else {

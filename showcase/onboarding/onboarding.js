@@ -1305,8 +1305,8 @@
   // ---------------------------------------------------------------- flow
   // ---------------------------------------------------------------- step 0: look and size
   // Picked here, previewed on the guide right away, saved by the app (Settings has the same choices).
-  const LOOKS = [['orion', 'ORION'], ['nova', 'NOVA'], ['vex', 'VEX'], ['luma', 'LUMA'], ['kai', 'KAI'], ['mira', 'MIRA']], SIZES = [['default', 'Default'], ['small', 'Small'], ['cursor', 'Cursor']];
-  const LOOK_QUIPS = { orion: 'At your service.', nova: 'Diagnostics complete. Try to keep up.', vex: 'Target acquired. Let us begin.', luma: 'Hey there! So good to see you!', kai: 'Whoa, cool setup! Ready to explore?', mira: 'All calm. What shall we tackle?' }, SIZE_QUIPS = { default: 'Full size!', small: 'Fun size!', cursor: 'Tiny pointer me!' };
+  const LOOKS = [['orion', 'ORION'], ['nova', 'NOVA'], ['vex', 'VEX'], ['luma', 'LUMA'], ['kai', 'KAI'], ['mira', 'MIRA'], ['jarvis', 'JARVIS']], SIZES = [['default', 'Default'], ['small', 'Small'], ['cursor', 'Cursor']];
+  const LOOK_QUIPS = { orion: 'At your service.', nova: 'Diagnostics complete. Try to keep up.', vex: 'Target acquired. Let us begin.', luma: 'Hey there! So good to see you!', kai: 'Whoa, cool setup! Ready to explore?', mira: 'All calm. What shall we tackle?', jarvis: 'Allow me, sir. All systems online.' }, SIZE_QUIPS = { default: 'Full size!', small: 'Fun size!', cursor: 'Tiny pointer me!' };
   const look = {
     radios(id, list, value, pickIt) {
       $(id).replaceChildren(...list.map(([v, label]) => {

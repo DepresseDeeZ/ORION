@@ -174,6 +174,7 @@ const LOOKS = [
   ['luma', 'LUMA', '933563129e564b19a115bedd57b7406a'],
   ['kai', 'KAI', 'bf322df2096a46f18c579d0baa36f41d'],
   ['mira', 'MIRA', '84aadb575ed74e9aa44ba7ab8619d1a1'],
+  ['jarvis', 'JARVIS', 'f4a9b2c1d0e8475698ab1234567890ef'],
 ];
 const LOOK_ALIASES = { glayos: 'nova', ultren: 'vex', sarah: 'luma', adrian: 'kai', rita: 'mira' };
 const lookVoice = () => (LOOKS.find(([id]) => id === config.look) ?? LOOKS[0])[2];
@@ -183,8 +184,8 @@ const studioVoice = () => config.studioVoices?.[config.look] ?? null;
 // Its name is its look's: ORION, NOVA, VEX, LUMA, KAI or MIRA. Orion is the app.
 const lookName = () => (LOOKS.find(([id]) => id === config.look) ?? LOOKS[0])[1];
 // What each says when it's picked, in its own voice (Settings and the setup guide show the same words).
-const LOOK_GREETINGS = { orion: 'At your service.', nova: 'Diagnostics complete. Try to keep up.', vex: 'Target acquired. Let us begin.', luma: 'Hey there! So good to see you!', kai: 'Whoa, cool setup! Ready to explore?', mira: 'All calm. What shall we tackle?' };
-const LOOK_BODY = { orion: 'a sculpted amber-gold glass star prism with expressive eyes', nova: 'a sleek platinum visor robot head with an expressive LED face', vex: 'an angular obsidian stealth armor mask with glowing crimson eyes', luma: 'a warm rose-peach glass cloud pillow with cute sparkling eyes', kai: 'a violet cosmic alien with springy bobbing antennae', mira: 'a frosted emerald pebble pill with orbiting voice dots' };
+const LOOK_GREETINGS = { orion: 'At your service.', nova: 'Diagnostics complete. Try to keep up.', vex: 'Target acquired. Let us begin.', luma: 'Hey there! So good to see you!', kai: 'Whoa, cool setup! Ready to explore?', mira: 'All calm. What shall we tackle?', jarvis: 'Allow me, sir. All systems online.' };
+const LOOK_BODY = { orion: 'a sculpted amber-gold glass star prism with expressive eyes', nova: 'a sleek platinum visor robot head with an expressive LED face', vex: 'an angular obsidian stealth armor mask with glowing crimson eyes', luma: 'a warm rose-peach glass cloud pillow with cute sparkling eyes', kai: 'a violet cosmic alien with springy bobbing antennae', mira: 'a frosted emerald pebble pill with orbiting voice dots', jarvis: 'a circular golden-amber Jupiter-banded holographic sphere with HUD reticle rings' };
 // How each one talks, kept short: the neutral ones in a few words, the characters as they really talk. The menace and the
 // barbs are style only; the help is the same.
 const LOOK_STYLE = {
@@ -194,6 +195,7 @@ const LOOK_STYLE = {
   luma: 'warm, cheerful, empathetic and sweet (your name is LUMA), like a bright best friend.',
   kai: 'curious, playful and laid-back (your name is KAI), an upbeat cosmic buddy who loves figuring things out.',
   mira: 'calm, crisp and hyper-organised (your name is MIRA): minimal words, gentle precision and quiet confidence.',
+  jarvis: 'a classic Avengers-style British AI butler (your name is JARVIS): impeccably polite, calm, witty and composed, always ready with dry understatement and total competence.',
 };
 const VOICE_OK = hasVoice(process.platform);
 // Windows and Linux have no on-device speech API apps can use, so voice there runs Parakeet on the PC. Its model

@@ -862,6 +862,125 @@
     ctx.restore();
   };
 
+  // 6. JARVIS — circular MCU Avengers / Jupiter-banded golden-amber holographic sphere
+  const drawJarvis = (ctx, bx, by, rad, st, env = {}) => {
+    const t = st.t || 0, reduced = !!env.reduced, isCursor = env.form === 'cursor';
+    const mood = moodOf(st), lvl = voiceLevel(st), angry = mood === 'angry', sleepy = mood === 'sleepy';
+    const lx = vClamp(st.look?.[0] ?? 0, -1, 1), ly = vClamp(st.look?.[1] ?? 0, -1, 1);
+    const r = isCursor ? Math.max(9.5, rad * 0.92) : rad * 1.08;
+    const pulse = reduced ? 1 : 1 + Math.sin(t * (mood === 'talk' ? 7 : 2.3)) * 0.03 + lvl * 0.06;
+    const sr = r * pulse;
+    const cx = bx + (!reduced && angry ? Math.sin(t * 38) * r * 0.025 : 0);
+    const cy = by + (reduced ? 0 : Math.sin(t * 1.9) * r * 0.038);
+    const ph = reduced ? 0.4 : t * (mood === 'think' ? 1.8 : mood === 'talk' ? 1.15 : sleepy ? 0.25 : 0.55);
+    const dim = sleepy ? 0.62 : 1;
+
+    ctx.save(); applyMx(ctx, bx, by, env);
+    // Warm solar corona halo
+    drawAura(ctx, cx, cy, sr * (1.72 + lvl * 0.25), angry ? '255,75,45' : '255,168,36', (angry ? 0.5 : 0.42) * dim);
+
+    ctx.save(); ctx.translate(cx, cy);
+
+    // Outer circular MCU HUD arc rings & degree ticks
+    if (!isCursor) {
+      const rings = [
+        { rad: sr * 1.18, rot: ph * 0.7, lw: 1.5, a: 0.78, segs: [[0.1, 1.5], [2.05, 3.65], [4.25, 5.8]] },
+        { rad: sr * 1.32, rot: -ph * 0.48, lw: 1.1, a: 0.52, segs: [[0.3, 2.3], [3.0, 5.1]] },
+        { rad: sr * 1.44, rot: ph * 0.28, lw: 0.85, a: 0.34, segs: [[0.0, 0.9], [1.6, 2.8], [3.4, 4.7], [5.1, 5.9]] },
+      ];
+      rings.forEach((rg, idx) => {
+        ctx.save(); ctx.rotate(rg.rot);
+        ctx.strokeStyle = angry ? `rgba(255,110,70,${rg.a * dim})` : `rgba(255,198,92,${rg.a * dim})`;
+        ctx.lineWidth = rg.lw; ctx.lineCap = 'round';
+        rg.segs.forEach(([s0, s1]) => { ctx.beginPath(); ctx.arc(0, 0, rg.rad, s0, s1); ctx.stroke(); });
+        // Tiny degree ticks on the middle ring
+        if (idx === 1) {
+          ctx.lineWidth = 0.8;
+          for (let i = 0; i < 16; i++) {
+            const a = (i * TAU) / 16;
+            const len = i % 4 === 0 ? 4.5 : 2.2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * (rg.rad - len), Math.sin(a) * (rg.rad - len));
+            ctx.lineTo(Math.cos(a) * (rg.rad + 1.5), Math.sin(a) * (rg.rad + 1.5));
+            ctx.stroke();
+          }
+        }
+        // Orbiting bright spark node
+        const sa = rg.segs[0][0];
+        ctx.beginPath(); ctx.arc(Math.cos(sa) * rg.rad, Math.sin(sa) * rg.rad, Math.max(1.5, r * 0.045), 0, TAU);
+        ctx.fillStyle = angry ? '#FFD6C4' : '#FFF4CC'; ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // Spherical golden-amber Jupiter base
+    ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU);
+    const sphere = ctx.createRadialGradient(-sr * 0.28 + lx * sr * 0.14, -sr * 0.30 + ly * sr * 0.12, sr * 0.06, 0, 0, sr);
+    if (angry) {
+      sphere.addColorStop(0, '#FFF1DF'); sphere.addColorStop(0.28, '#FF7A38'); sphere.addColorStop(0.70, '#A81C12'); sphere.addColorStop(1, '#260805');
+    } else {
+      sphere.addColorStop(0, '#FFF9DB'); sphere.addColorStop(0.26, '#FFBA3D'); sphere.addColorStop(0.66, '#C86406'); sphere.addColorStop(1, '#2B1303');
+    }
+    ctx.fillStyle = sphere; ctx.fill();
+
+    // Swirling Jupiter-like horizontal golden plasma bands clipped inside sphere
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, sr * 0.98, 0, TAU); ctx.clip();
+    ctx.rotate(-0.18 + lx * 0.08);
+    const bands = [
+      { y: -0.62, h: 0.14, a: 0.24, c: '#FFE8A8', spd: 0.7 },
+      { y: -0.34, h: 0.20, a: 0.30, c: '#E68A1E', spd: -0.5 },
+      { y: -0.06, h: 0.16, a: 0.36, c: '#FFF3C4', spd: 0.9 },
+      { y: 0.22, h: 0.22, a: 0.26, c: '#B34D00', spd: -0.65 },
+      { y: 0.52, h: 0.15, a: 0.22, c: '#FFD27D', spd: 0.55 },
+    ];
+    bands.forEach((b, i) => {
+      const yy = b.y * sr;
+      const wave = reduced ? 0 : Math.sin(ph * b.spd + i * 1.4) * sr * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(-sr * 1.3, yy + wave);
+      ctx.bezierCurveTo(-sr * 0.4, yy - sr * 0.08 - wave, sr * 0.4, yy + sr * 0.08 + wave, sr * 1.3, yy - wave * 0.5);
+      ctx.lineWidth = b.h * sr;
+      ctx.strokeStyle = angry && i % 2 === 0 ? '#FF8E61' : b.c;
+      ctx.globalAlpha = b.a * dim;
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // Bright inner holographic core vortex (reacts strongly to voice!)
+    ctx.globalCompositeOperation = 'lighter';
+    const vx = lx * sr * 0.16, vy = ly * sr * 0.14;
+    const core = ctx.createRadialGradient(vx, vy, 0, vx, vy, sr * (0.46 + lvl * 0.22));
+    core.addColorStop(0, `rgba(255,252,228,${(0.86 + lvl * 0.14) * dim})`);
+    core.addColorStop(0.45, `rgba(255,176,48,${(0.44 + lvl * 0.22) * dim})`);
+    core.addColorStop(1, 'rgba(255,120,10,0)');
+    ctx.beginPath(); ctx.arc(vx, vy, sr * (0.46 + lvl * 0.22), 0, TAU); ctx.fillStyle = core; ctx.fill();
+
+    // Subtle latitude/longitude reticle wireframe inside sphere
+    ctx.strokeStyle = `rgba(255,232,168,${0.26 * dim})`; ctx.lineWidth = 0.85;
+    ctx.beginPath(); ctx.ellipse(0, 0, sr * 0.92, sr * 0.34, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, sr * (0.28 + Math.abs(Math.sin(ph * 0.6)) * 0.52), sr * 0.92, 0, 0, TAU); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Top-left glass specular crescent
+    ctx.beginPath(); ctx.ellipse(-sr * 0.28, -sr * 0.44, sr * 0.42, sr * 0.16, -0.44, 0, TAU);
+    const sg = ctx.createLinearGradient(0, -sr * 0.65, 0, -sr * 0.18);
+    sg.addColorStop(0, 'rgba(255,255,255,0.62)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sg; ctx.fill();
+    ctx.restore();
+
+    // Crisp outer solar rim
+    ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU);
+    ctx.lineWidth = Math.max(1.2, r * 0.042);
+    ctx.strokeStyle = angry ? 'rgba(255,170,130,0.88)' : 'rgba(255,226,148,0.88)';
+    ctx.stroke();
+
+    if (sleepy) drawSleepZ(ctx, sr * 0.78, -sr * 0.62, r, t, '#FFE8A8', isCursor, reduced);
+    ctx.restore();
+    if (isCursor) pointerTick(ctx, cx, cy, env, '#FFF6DA', '#FF9F2E');
+    ctx.restore();
+  };
+
   const withVector = (spriteWho, drawFn) => ({ ...person(spriteWho), drawVector: drawFn });
   R.people = {
     nova: withVector('glayos', drawNova),
@@ -869,6 +988,7 @@
     luma: withVector('sarah', drawLuma),
     kai: withVector('adrian', drawKai),
     mira: withVector('rita', drawMira),
+    jarvis: withVector('glayos', drawJarvis),
     // Back-compat aliases for saved settings & legacy sprite checks
     glayos: withVector('glayos', drawNova),
     ultren: withVector('ultren', drawVex),
