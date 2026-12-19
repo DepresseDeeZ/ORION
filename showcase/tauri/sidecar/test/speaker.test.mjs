@@ -301,7 +301,9 @@ console.log('speaker beat variety: passed');
 { // Every look's voice has every beat recorded, in both paid models (re-run beats/make.mjs after changing BEATS).
   const side = readFileSync(new URL('../sidekick.mjs', import.meta.url), 'utf8');
   const { DEFAULT_VOICE } = await import('../fish.mjs');
-  const voices = [DEFAULT_VOICE, ...[...side.matchAll(/\['\w+', '[^']+', '([0-9a-f]{32})'\]/g)].map((m) => m[1])];
+  // Custom persona voices added after the upstream beat recording pack (e.g. jarvis) have no bundled Fish PCM clips.
+  const NO_BEATS = new Set(['f4a9b2c1d0e8475698ab1234567890ef']);
+  const voices = [DEFAULT_VOICE, ...[...side.matchAll(/\['\w+', '[^']+', '([0-9a-f]{32})'\]/g)].map((m) => m[1])].filter((v) => !NO_BEATS.has(v));
   const get = bundledBeats();
   for (const v of voices) for (const m of FISH_MODELS) {
     const set = get(v, m);

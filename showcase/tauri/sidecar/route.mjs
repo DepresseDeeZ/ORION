@@ -21,7 +21,8 @@ export const JOB_PATTERNS = {
   computer: [
     /\b(click|double.?click|right.?click|scroll|drag)\b/i,
     /\b(type|enter|paste|fill)\b[^.?!]{0,30}\b(into|in the|on the|in this|on this)\b/i,
-    /\b(open|launch|switch to|quit|close)\s+(?:the\s+|my\s+)?[\w .]{0,25}\b(app|application|window|tab|browser|finder|safari|chrome|firefox|excel|word|powerpoint|photoshop|figma|slack|mail|messages|notes|xcode|terminal|spotify|zoom|obsidian|notion|calendar|system settings|preferences)\b/i,
+    /\b(open|launch|switch to|quit|close)\s+(?:the\s+|my\s+)?[\w .]{0,25}\b(app|application|window|tab|browser|finder|safari|chrome|firefox|excel|word|powerpoint|photoshop|figma|slack|mail|messages|notes|xcode|terminal|spotify|youtube|zoom|obsidian|notion|calendar|system settings|preferences)\b/i,
+    /\b(play|put on)\b[^.?!]{0,30}\b(song|music|track|video|playlist|youtube|spotify)\b/i,
     /\b(on|in|at) my (screen|desktop|mac|computer)\b|\bscreenshot\b|\blook at (this|my|the) (window|screen|page|tab)\b|\b(control|use|take over) my (mac|computer|screen)\b/i,
   ],
   code: [
