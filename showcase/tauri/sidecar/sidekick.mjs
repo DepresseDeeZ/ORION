@@ -2873,7 +2873,8 @@ async function introTurn() {
   if (last) {
     config.introDone = true; saveConfig();
     const text = plain(lastReply);
-    await endIntro(); // chat_done lists what the memory pass learned
+    // Cap waiting on the background memory pass so the window always finishes cleanly (never freezes on Q4 of 4).
+    await Promise.race([endIntro().catch(() => []), new Promise((r) => setTimeout(r, 4000))]);
     // The drawn tour plays on the desktop once the guide window is closed.
     tourPending = { goal: goalFrom(introFacts()) };
     return ob({ kind: 'chat_done', text, facts: introFacts() });
