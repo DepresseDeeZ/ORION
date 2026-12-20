@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORION — Interactive Desktop AI Demo</title>
+  <link rel="icon" type="image/png" href="../docs/art/orion-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../docs/art/orion-icon.png" alt="ORION" class="brand-logo" width="26" height="26">
+      <span class="brand-name">ORION</span>
+      <span class="brand-tag">Interactive Demo</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="quota-pill" id="quotaPill" title="Built-in demo limit per visitor session">
+        <span class="dot"></span>
+        <span id="quotaText">12 turns · 05:00</span>
+      </div>
+      <button class="btn ghost" id="settingsBtn" type="button">Connect AI</button>
+      <button class="btn ghost" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Dark</button>
+      <a class="btn primary" href="https://github.com/DepresseDeeZ/ORION" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">Built by UMANG · Windows · macOS · Linux · Android</p>
+      <h1>An AI assistant that sees your screen, moves with you, and remembers.</h1>
+      <p class="lead">Drag the floating ORION window, trigger a guided cursor walkthrough, say <strong>“Hey Jarvis”</strong> to talk hands-free with instant barge-in, or inspect the live Obsidian memory graph.</p>
+      <div class="hero-actions">
+        <button class="btn primary" id="runDemoBtn" type="button">Play Cursor Walkthrough</button>
+        <button class="btn" id="micBtn" type="button">Start “Hey Jarvis” Mic</button>
+        <span class="status-line" id="voiceStatus">Demo mode · ready</span>
+      </div>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Simulated desktop workspace">
+      <!-- Simulated desktop cards that the AI cursor can interact with -->
+      <div class="desk-card" id="cardNotes" style="top: 32px; left: 28px;">
+        <div class="desk-card-head">
+          <span>Notepad · fibonacci.c</span>
+          <span class="mono">ready</span>
+        </div>
+        <pre class="desk-code" id="codePreview">#include &lt;stdio.h&gt;
+int main() {
+  // Ask ORION to write or explain code
+}</pre>
+      </div>
+
+      <div class="desk-card" id="cardBrowser" style="bottom: 36px; right: 32px;">
+        <div class="desk-card-head">
+          <span>Browser · Search</span>
+          <span class="mono">live</span>
+        </div>
+        <div class="desk-url" id="browserUrl">https://github.com/DepresseDeeZ/ORION</div>
+        <p class="desk-note" id="browserBody">ORION controls apps, searches the web, and narrates each step with a gliding cursor.</p>
+      </div>
+
+      <!-- Floating draggable ORION Window -->
+      <div class="orion-win" id="orionWin" role="dialog" aria-label="ORION floating window">
+        <div class="win-bar" id="winDrag" title="Drag to move window">
+          <div class="win-lights">
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+          </div>
+          <div class="win-title">
+            <span id="activePersonaLabel">JARVIS</span>
+            <span class="win-sub" id="activeWakeLabel">Say “Hey Jarvis”</span>
+          </div>
+          <button class="win-reset" id="resetWinBtn" type="button" title="Reset window position">Center</button>
+        </div>
+
+        <nav class="win-tabs" role="tablist">
+          <button class="tab active" data-tab="companion" role="tab" aria-selected="true" type="button">Companion</button>
+          <button class="tab" data-tab="memory" role="tab" aria-selected="false" type="button">Memory Graph</button>
+          <button class="tab" data-tab="voice" role="tab" aria-selected="false" type="button">Voice &amp; Speed</button>
+        </nav>
+
+        <!-- Tab 1: Companion -->
+        <div class="tab-panel active" id="tab-companion">
+          <div class="persona-row" id="personaRow" aria-label="Choose persona"></div>
+          <div class="orb-stage">
+            <canvas id="orbCanvas" width="160" height="160" aria-hidden="true"></canvas>
+            <div class="reply-box" id="replyBox">
+              <p id="replyText">Ready when you are. Try a quick prompt below, or drag this window anywhere on the workspace.</p>
+              <div class="reply-meta">
+                <span id="replyEngine">Guided Demo</span>
+                <span id="replyTiming">0 ms</span>
+              </div>
+            </div>
+          </div>
+          <div class="quick-prompts">
+            <button class="chip" data-prompt="Hey Jarvis, open Notepad and write Fibonacci in C" type="button">Write C in Notepad</button>
+            <button class="chip" data-prompt="Show me how your Obsidian memory graph works" type="button">Show Memory Graph</button>
+            <button class="chip" data-prompt="Compare Gemini, Claude, and Ollama routing" type="button">Multi-brain routing</button>
+          </div>
+          <form class="prompt-bar" id="promptForm">
+            <input id="promptInput" type="text" placeholder="Ask ORION or say “Hey Jarvis…”" autocomplete="off">
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+
+        <!-- Tab 2: Obsidian Memory Graph -->
+        <div class="tab-panel" id="tab-memory">
+          <div class="graph-wrap">
+            <canvas id="graphCanvas" width="460" height="250"></canvas>
+            <div class="node-inspector" id="nodeInspector">
+              <strong id="nodeTitle">00-MOC/Home.md</strong>
+              <p id="nodeDesc">Central hub linking Skills, Memory, Learning-Log, and active projects inside your local Obsidian vault.</p>
+              <span class="mono" id="nodeLinks">Links: 4 · Backlinks: 3</span>
+            </div>
+          </div>
+          <form class="prompt-bar" id="noteForm">
+            <input id="noteInput" type="text" placeholder="Add a note (e.g. Deploy demo with [[ORION]])" autocomplete="off">
+            <button class="btn" type="submit">Link Note</button>
+          </form>
+        </div>
+
+        <!-- Tab 3: Voice & Speed -->
+        <div class="tab-panel" id="tab-voice">
+          <div class="voice-list">
+            <div class="voice-row">
+              <div>
+                <strong>KittenTTS (Local CPU)</strong>
+                <p>8 preset voices · realtime english narrator &amp; casual voices</p>
+              </div>
+              <span class="badge ok">Fastest local</span>
+            </div>
+            <div class="voice-row">
+              <div>
+                <strong>Gemini TTS (Flash Lite)</strong>
+                <p>30 studio voices · streams sentences as text generates</p>
+              </div>
+              <span class="badge">Cloud</span>
+            </div>
+            <div class="voice-row">
+              <div>
+                <strong>OmniVoice (VoiceStudio)</strong>
+                <p>Custom cloned Jarvis voice · RTX CUDA · 9–18s cold start</p>
+              </div>
+              <span class="badge warn">Cloned</span>
+            </div>
+          </div>
+          <div class="voice-test">
+            <label class="label" for="browserVoiceSelect">Preview browser narrator voice (simultaneous text + speech)</label>
+            <div class="voice-test-row">
+              <select id="browserVoiceSelect"></select>
+              <button class="btn primary" id="testVoiceBtn" type="button">Speak &amp; Stream</button>
+            </div>
+            <p class="hint">In the desktop app, text prints while audio chunks stream sentence-by-sentence — and speaking immediately halts playback.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gliding AI Cursor overlay inside the workspace -->
+      <div class="ai-cursor" id="aiCursor" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M4 3l7.2 17.5 2.4-6.9 6.9-2.4L4 3z" fill="currentColor" stroke="var(--bg)" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <span class="cursor-pill" id="cursorPill">JARVIS</span>
+      </div>
+      <div class="cursor-highlight" id="cursorHighlight" hidden></div>
+      <div class="cursor-ripple" id="cursorRipple" hidden></div>
+    </section>
+
+    <section class="facts">
+      <div class="fact">
+        <h3>Zero-hold voice &amp; barge-in</h3>
+        <p>Wake listening stays active with echo protection so interrupting mid-sentence stops playback immediately.</p>
+      </div>
+      <div class="fact">
+        <h3>Low-token multi-brain</h3>
+        <p>Lightweight front routing handles quick actions; heavy coding or research escalates to Claude or local Ollama.</p>
+      </div>
+      <div class="fact">
+        <h3>Local Obsidian vault</h3>
+        <p>Plain Markdown notes linked by <code>[[wikilinks]]</code> stay on your machine — inspectable inside the app.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Connect AI / Rate-Limit Settings Modal -->
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog" class="modal-body" id="settingsForm">
+      <div class="modal-head">
+        <h2>Connect AI Backend</h2>
+        <button class="btn ghost" value="cancel" type="submit">Close</button>
+      </div>
+      <p class="hint">Keys are kept only in your browser tab’s <code>sessionStorage</code> and never sent to any third-party server.</p>
+      <label class="field">
+        <span>Mode</span>
+        <select id="backendMode">
+          <option value="demo">Guided Demo (offline, instant)</option>
+          <option value="gemini">Your Gemini API Key (direct)</option>
+          <option value="ollama">Local Ollama Server (localhost)</option>
+        </select>
+      </label>
+      <label class="field" id="geminiKeyField" hidden>
+        <span>Gemini API Key</span>
+        <input id="geminiKeyInput" type="password" placeholder="AIza…" autocomplete="off">
+      </label>
+      <label class="field" id="ollamaUrlField" hidden>
+        <span>Ollama URL</span>
+        <input id="ollamaUrlInput" type="url" value="http://127.0.0.1:11434" placeholder="http://127.0.0.1:11434">
+      </label>
+      <label class="field" id="ollamaModelField" hidden>
+        <span>Ollama Model</span>
+        <input id="ollamaModelInput" type="text" value="qwen2.5:3b" placeholder="qwen2.5:3b">
+      </label>
+      <div class="modal-foot">
+        <span class="hint">Demo guard: max 12 turns per 5-minute session.</span>
+        <button class="btn primary" id="saveSettingsBtn" type="button">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

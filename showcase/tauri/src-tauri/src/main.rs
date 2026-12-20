@@ -751,20 +751,21 @@ fn show_panel(app: &AppHandle, rect: Option<tauri::Rect>, toggle: bool) {
     if toggle && PANEL_BLURRED.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_millis(400)) {
         return;
     }
+    let is_new = existing.is_none();
     let w = match existing {
         Some(w) => w,
         None => {
             let b = WebviewWindowBuilder::new(app, PANEL_LABEL, WebviewUrl::App("panel/index.html".into()))
                 .title("Orion")
                 .inner_size(PANEL_W, PANEL_H)
-                .resizable(false)
+                .resizable(true)
                 .maximizable(false)
-                .minimizable(false)
+                .minimizable(true)
                 .decorations(false)
                 // macOS: the first click acts even while another app is active, instead of only activating Orion.
                 .accept_first_mouse(true)
                 .always_on_top(true)
-                .skip_taskbar(true)
+                .skip_taskbar(false)
                 .visible_on_all_workspaces(true)
                 // Transparent, so it opens and closes as its own shape (panel.css draws the frame).
                 // No native shadow: macOS works it out from the drawn pixels and would trail the animation.
@@ -775,13 +776,7 @@ fn show_panel(app: &AppHandle, rect: Option<tauri::Rect>, toggle: bool) {
                 Ok(w) => {
                     #[cfg(target_os = "macos")]
                     over_fullscreen(&w);
-                    let app2 = app.clone();
-                    w.on_window_event(move |e| {
-                        if let tauri::WindowEvent::Focused(false) = e {
-                            *PANEL_BLURRED.lock().unwrap() = Some(Instant::now());
-                            hide_panel(&app2, "blur");
-                        }
-                    });
+                    let _ = w.center();
                     w
                 }
                 Err(e) => {
@@ -791,8 +786,11 @@ fn show_panel(app: &AppHandle, rect: Option<tauri::Rect>, toggle: bool) {
             }
         }
     };
-    let rect = rect.or_else(|| app.tray_by_id("orion").and_then(|t| t.rect().ok().flatten()));
-    PANEL_FROM_BOTTOM.store(place_panel(app, &w, rect), Ordering::SeqCst);
+    // Center only on first creation; preserve user's dragged floating window position thereafter.
+    if is_new {
+        let _ = w.center();
+    }
+    PANEL_FROM_BOTTOM.store(false, Ordering::SeqCst);
     PANEL_GEN.fetch_add(1, Ordering::SeqCst);
     PANEL_CLOSING.store(false, Ordering::SeqCst);
     let _ = w.eval(panel_open_js());

@@ -1,10 +1,14 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'demo/**'
+      - 'orion-android/**'
+      - 'docs/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +18,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sidecar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: showcase/tauri/sidecar/package-lock.json
+      - name: Install sidecar dependencies
+        working-directory: showcase/tauri/sidecar
+        run: npm ci
+      - name: Test sidecar
+        working-directory: showcase/tauri/sidecar
+        run: npm test
+      - name: Check inline node scripts
+        run: node .github/scripts/check-inline-node.mjs
+
   build:
+    # Full 3-OS native build runs only when manually triggered (workflow_dispatch) to avoid burning Actions minutes.
+    if: github.event_name == 'workflow_dispatch'
     # Linux for the shared code and the Linux beta (voice helper, overlay), macOS for the Swift helpers, Windows for
     # its Rust helpers (voice and hands).
     strategy:

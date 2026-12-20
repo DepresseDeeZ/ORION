@@ -6,11 +6,11 @@
 
 <p><strong>Talk to your computer once. Stay in flow.</strong></p>
 
-<p>A Skydive-inspired desktop AI assistant with hands-free continuous voice sessions, screen vision, on-screen pointing and annotation, a local Second Brain, and dual-brain Gemini + Claude intelligence.</p>
+<p>A Skydive-inspired desktop &amp; mobile AI assistant with instant voice barge-in, screen vision, gliding AI cursor annotation, a visual Obsidian Second Brain graph, and multi-brain Gemini + Claude + Ollama intelligence.</p>
 
 <p>
-<img alt="Platforms" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-desktop-07080B?style=flat-square">
-<img alt="Models" src="https://img.shields.io/badge/Gemini%20%2B%20Claude-dual--brain-9DB8FF?style=flat-square">
+<img alt="Platforms" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux%20%C2%B7%20Android-app-111110?style=flat-square">
+<img alt="Models" src="https://img.shields.io/badge/Gemini%20%2B%20Claude%20%2B%20Ollama-multi--brain-D98A1A?style=flat-square">
 <img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-EDEFF5?style=flat-square">
 </p>
 
@@ -18,11 +18,18 @@
 
 ## What ORION Does
 
-- **Activate once, stay listening**: Say **"Hey Orion"** (or tap `Ctrl + Alt` once) to open a continuous voice session. After each spoken reply, the mic reopens automatically so you can keep talking without holding keys. Say **"that's all"**, **"goodbye Orion"**, **"stop listening"**, or **"go to sleep"** (or tap `Ctrl + Alt` again) to stand by.
-- **Dual-brain intelligence (Gemini + Claude)**: Gemini handles low-latency voice, screen vision, and Live mode on the front slot. When Claude Code is signed in, heavy coding, command, agent, and deep-research tasks automatically route to Claude and hand back cleanly.
-- **Apple Liquid Glass UI & Expressive Personas**: Frosted obsidian glassmorphism, warm amber-gold accents, and 6 lightweight, low-memory pseudo-3D companions with distinct silhouettes and human-feeling emotions — **ORION** (amber glass star prism), **NOVA** (visor robot), **VEX** (angular crimson stealth mask), **LUMA** (rose-peach cloud pillow), **KAI** (cosmic alien with bobbing antennae), and **MIRA** (frosted emerald pebble pill with orbiting voice dots).
-- **Second Brain**: Grounded in your local notes folder (`AGENTS.md`, `_context/`, `_raw/` read-only, `_research/`, `projects/`).
-- **Safety by default**: File edits, shell commands, and app actions start off (`allowActions: false`) and pass through `safety.mjs` and protected-app guards.
+- **Hands-free voice with live barge-in**: Say **"Hey Jarvis"** (or your active persona's wake word — **"Hey Orion"**, **"Hey Nova"**, **"Hey Vex"**, **"Hey Luma"**, **"Hey Kai"**, **"Hey Mira"**). Interrupt ORION mid-sentence just by speaking; echo protection ignores its own speakers while stop phrases halt playback immediately.
+- **Skydive Paper / Obsidian UI & Floating Window**: Calm, architectural Light & Dark interface inspired by OpenAI Skydive — crisp hairline borders, borderless transparent JARVIS logo, movable floating desktop window, and zero clutter.
+- **Gliding AI Cursor & On-Screen Actions**: Smooth Bezier-curved cursor movement with click ripples, element highlight boxes, and multi-step desktop control.
+- **Obsidian Second Brain Memory Graph**: Local Markdown vault (`00-MOC/`, `_context/`, `_raw/` read-only, `_research/`, `projects/`) visualized directly as an interactive node graph inside the desktop app and web demo.
+- **Interactive Browser Demo (`demo/`)**: Zero-build showcase you can host anywhere with live cursor choreography, persona switcher, "Hey Jarvis" mic/text interaction, Obsidian memory graph, optional visitor Gemini/Ollama BYOK, and built-in per-session rate limits.
+- **Multi-brain routing**: Fast cloud front slot (`gemini-3.1-flash-lite`) paired with Claude Code fallback and local Ollama (`qwen2.5:3b`) for low-token, continuous sessions.
+- **ORION for Android (`orion-android/`)**: Native Kotlin/WebView companion app with hands-free voice, app/media actions, and Obsidian memory export.
+
+## Quick Links
+
+- **Web Demo**: Open [`demo/index.html`](demo/index.html) in any modern browser (works offline in Guided Demo mode, or attach your own Gemini key / local Ollama URL).
+- **Android APK**: Built via [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) into the `android-latest` release.
 
 ## Build from Source
 
@@ -50,8 +57,8 @@ On Windows, run `./build.sh` from **Git Bash** (not WSL).
 - **Data directory**: Settings, sessions, and memory live in `~/Orion/Data`.
 - **Example configs**: [Classic voice mode](docs/settings.classic.example.json) · [Live voice mode](docs/settings.live.example.json).
 
-## Credits & License
+## Author & License
 
+- **Author**: **UMANG** ([DepresseDeeZ/ORION](https://github.com/DepresseDeeZ/ORION)).
 - **License**: [AGPL-3.0](LICENSE).
-- **Based on**: [Jarvis](https://github.com/EricTechPro/jarvis) by Eric Tech, itself based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai.
-- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled third-party licenses.
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for open-source notices and upstream acknowledgements.

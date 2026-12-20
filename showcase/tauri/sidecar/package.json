@@ -1,6 +1,6 @@
 {
   "name": "orion-sidekick",
-  "description": "The Orion agent: a Node sidecar for the Orion desktop app (based on Roamies)",
+  "description": "The ORION agent: a Node sidecar for the ORION desktop AI assistant",
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": {

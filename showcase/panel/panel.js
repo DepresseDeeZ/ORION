@@ -1108,6 +1108,59 @@
         over ? link(create ? 'Default' : 'Auto', () => sbAuto(k), { k: `sbauto:${k}`, aria: `${label}: back to ${create ? 'the default name' : 'what is found in the root'}` }) : null,
         create && k === 'root' ? null : link('Choose folder…', () => sbChoose(k), { k: `sbpick:${k}`, aria: `Choose the ${label} folder` })));
   }
+  function buildMemoryGraph() {
+    const wrap = el('div', { className: 'sb-graph-wrap' });
+    const canvas = el('canvas', { className: 'sb-graph', width: 420, height: 190 });
+    const info = el('small', { className: 'wrap sb-graph-info', textContent: 'Click a node to inspect links from your Obsidian vault, memory, and skills.' });
+    const nodes = [
+      { id: '00-MOC/Home', x: 210, y: 95, desc: 'Central Obsidian index linking Memory, Skills, and Learning-Log.', color: '#D98A1A', links: ['Memory', 'Skills', 'Learning-Log'] },
+      { id: 'Memory', x: 90, y: 52, desc: `${(state.facts ?? []).length} saved facts remembered across sessions.`, color: '#111110', links: ['00-MOC/Home'] },
+      { id: 'Skills', x: 332, y: 52, desc: `${(state.skills ?? []).length} learned & installed GitHub skills.`, color: '#10A37F', links: ['00-MOC/Home'] },
+      { id: 'Learning-Log', x: 92, y: 142, desc: 'Recursive learning notes captured after tasks complete.', color: '#64645C', links: ['00-MOC/Home'] },
+      { id: 'Tasks', x: 332, y: 142, desc: `${(state.commitments ?? []).length} open commitments & reminders.`, color: '#7C3AED', links: ['00-MOC/Home', 'Memory'] },
+    ];
+    (state.facts ?? []).slice(0, 4).forEach((f, idx) => {
+      const id = String(f.text ?? f).slice(0, 14) + (String(f.text ?? f).length > 14 ? '…' : '');
+      const angle = (idx / Math.max(1, Math.min(4, state.facts.length))) * Math.PI * 1.1 + Math.PI * 0.85;
+      nodes.push({ id, x: Math.max(38, Math.min(380, 90 + Math.cos(angle) * 56)), y: Math.max(22, Math.min(168, 52 + Math.sin(angle) * 38)), desc: String(f.text ?? f), color: '#8A8A80', links: ['Memory'] });
+    });
+    (state.skills ?? []).slice(0, 4).forEach((s, idx) => {
+      const id = String(s.name ?? s.slug ?? 'skill').slice(0, 14);
+      const angle = (idx / Math.max(1, Math.min(4, state.skills.length))) * Math.PI * 1.1 - Math.PI * 0.35;
+      nodes.push({ id, x: Math.max(38, Math.min(380, 332 + Math.cos(angle) * 56)), y: Math.max(22, Math.min(168, 52 + Math.sin(angle) * 38)), desc: String(s.description ?? s.name ?? ''), color: '#10A37F', links: ['Skills'] });
+    });
+    let active = nodes[0];
+    const draw = () => {
+      const ctx = canvas.getContext('2d');
+      const dark = document.documentElement.dataset.theme === 'dark';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.14)' : 'rgba(17,17,16,0.12)';
+      ctx.lineWidth = 1.2;
+      nodes.forEach((n) => (n.links || []).forEach((tid) => {
+        const t = nodes.find((x) => x.id === tid);
+        if (!t) return;
+        ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+      }));
+      nodes.forEach((n) => {
+        const sel = n === active;
+        ctx.fillStyle = sel ? '#D98A1A' : (dark && n.color === '#111110' ? '#F4F4F2' : n.color);
+        ctx.beginPath(); ctx.arc(n.x, n.y, sel ? 7 : 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '10.5px ui-monospace, monospace';
+        ctx.fillStyle = dark ? (sel ? '#F4F4F2' : '#A3A39C') : (sel ? '#111110' : '#5F5F58');
+        ctx.fillText(n.id, n.x + 8, n.y + 3.5);
+      });
+    };
+    canvas.addEventListener('click', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const mx = (e.clientX - r.left) * (canvas.width / r.width);
+      const my = (e.clientY - r.top) * (canvas.height / r.height);
+      const hit = nodes.find((n) => Math.hypot(n.x - mx, n.y - my) < 18);
+      if (hit) { active = hit; info.textContent = `${hit.id}: ${hit.desc}`; draw(); }
+    });
+    draw();
+    wrap.append(canvas, info);
+    return wrap;
+  }
   function secondBrainPage() {
     // Saved, cleared or made (the saved setting changed): start again from it.
     if (!ui.sb || ui.sb.savedKey !== JSON.stringify(state.secondBrain?.saved ?? null)) sbInit();
@@ -1118,6 +1171,7 @@
     const using = b.using?.root;
     const save = () => send({ type: 'secondbrain', op: create ? 'create' : 'save', form: sb.form });
     return [
+      group('Memory Graph', 'Live view of how your Obsidian vault, saved facts, and skills connect.', null, buildMemoryGraph()),
       group('Second brain', 'A folder of your notes I work from: its rules, files and skills.', null,
         el('div', { className: 'setting' },
           el('span', {}, 'In use', el('small', { title: using || '', textContent: using || (b.missing ? `Can't find ${b.saved?.root}` : 'None yet') }),
