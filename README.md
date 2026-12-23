@@ -6,6 +6,8 @@
 
 <p><strong>Talk to your computer once. Stay in flow.</strong></p>
 
+<p><em>Fork and extended build based on <strong>Jarvis</strong> (initial build by <strong>Eric Tech</strong>), which builds on <strong>Roamies</strong> by <strong>Ken Kai</strong> (<code>@kenkaiiii/gg-agent</code>, AGPL-3.0). See <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> for full upstream credits.</em></p>
+
 <p>A Skydive-inspired desktop &amp; mobile AI assistant with instant voice barge-in, screen vision, gliding AI cursor annotation, a visual Obsidian Second Brain graph, and multi-brain Gemini + Claude + Ollama intelligence.</p>
 
 <p>
@@ -57,8 +59,10 @@ On Windows, run `./build.sh` from **Git Bash** (not WSL).
 - **Data directory**: Settings, sessions, and memory live in `~/Orion/Data`.
 - **Example configs**: [Classic voice mode](docs/settings.classic.example.json) · [Live voice mode](docs/settings.live.example.json).
 
-## Author & License
+## Upstream Credits, Changes & License
 
-- **Author**: **UMANG** ([DepresseDeeZ/ORION](https://github.com/DepresseDeeZ/ORION)).
-- **License**: [AGPL-3.0](LICENSE).
+- **Upstream projects:** This repository is a fork/extended build starting from **Jarvis** (initial commit `af7465f` by **Eric Tech**), which builds on **Roamies** by **Ken Kai** (`@kenkaiiii/gg-agent`, `gg-ai`, `gg-core`, AGPL-3.0).
+- **Changes in this repo:** Rebranded to ORION, added always-on wake words and voice barge-in with echo guard, multi-brain Gemini + Claude + Ollama routing, Skydive Paper/Obsidian UI and floating window, gliding AI cursor, Obsidian Second Brain memory graph, standalone browser `demo/`, and the `orion-android/` companion app.
+- **Maintainer:** **Umang Raval** ([DepresseDeeZ/ORION](https://github.com/DepresseDeeZ/ORION)).
+- **License:** [AGPL-3.0](LICENSE).
 - See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for open-source notices and upstream acknowledgements.
